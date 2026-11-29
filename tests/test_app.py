@@ -1,5 +1,7 @@
 from pathlib import Path
 from streamlit.testing.v1 import AppTest
+import marketplace.graph as graph_module
+from tests.doubles import DeterministicConversationDouble
 
 
 def send(at,text):
@@ -9,6 +11,9 @@ def send(at,text):
 
 def test_streamlit_chat_search_selection_and_role_consented_bridge(tmp_path,monkeypatch):
     monkeypatch.setenv('MARKETPLACE_DB',str(tmp_path/'ui.sqlite'))
+    monkeypatch.setenv('DEEPSEEK_API_KEY','test-only')
+    monkeypatch.delenv('MARKETPLACE_OFFLINE',raising=False)
+    monkeypatch.setattr(graph_module,'DeepSeekAgent',lambda:DeterministicConversationDouble())
     at=AppTest.from_file(Path(__file__).resolve().parents[1]/'app.py',default_timeout=10).run()
     assert not at.exception
     assert at.title[0].value=='🏍️ Marketplace Agent'

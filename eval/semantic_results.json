@@ -1,0 +1,414 @@
+{
+  "mode": "live-semantic-and-action",
+  "model": "deepseek-flash",
+  "prompt_version": "marketplace-llm-first-v1",
+  "case_count": 14,
+  "state_correct": 31,
+  "state_denominator": 31,
+  "action_correct": 10,
+  "action_denominator": 14,
+  "model_calls": 28,
+  "latency_ms": 42679,
+  "average_latency_ms": 1524.2,
+  "prompt_tokens": 86443,
+  "completion_tokens": 6119,
+  "total_tokens": 92562,
+  "model_errors": 0,
+  "model_error_denominator": 14,
+  "infrastructure_errors": 0,
+  "infrastructure_error_denominator": 14,
+  "cases": [
+    {
+      "case_id": "budget-paraphrase",
+      "expected": {
+        "constraint_updates.0.field": "buyer_budget_hard_cap_vnd",
+        "constraint_updates.0.value": 28000000
+      },
+      "actual": {
+        "constraint_updates.0.field": "buyer_budget_hard_cap_vnd",
+        "constraint_updates.0.value": 28000000
+      },
+      "state_matches": {
+        "constraint_updates.0.field": true,
+        "constraint_updates.0.value": true
+      },
+      "action": "respond",
+      "allowed_actions": [
+        "search_listings",
+        "clarify"
+      ],
+      "action_allowed": false,
+      "model_error": null,
+      "semantic_status": "applied",
+      "model_calls": 2,
+      "latency_ms": 2707,
+      "prompt_tokens": 5984,
+      "completion_tokens": 371
+    },
+    {
+      "case_id": "mentioned-listing-price",
+      "expected": {
+        "price_mentions.0.kind": "listing_price",
+        "price_mentions.0.amount_vnd": 32000000,
+        "price_mentions.0.listing_id": "AB21",
+        "constraint_updates": [],
+        "verification_requests.0.topic": "availability"
+      },
+      "actual": {
+        "price_mentions.0.kind": "listing_price",
+        "price_mentions.0.amount_vnd": 32000000,
+        "price_mentions.0.listing_id": "AB21",
+        "constraint_updates": [],
+        "verification_requests.0.topic": "availability"
+      },
+      "state_matches": {
+        "price_mentions.0.kind": true,
+        "price_mentions.0.amount_vnd": true,
+        "price_mentions.0.listing_id": true,
+        "constraint_updates": true,
+        "verification_requests.0.topic": true
+      },
+      "action": "get_listing_detail",
+      "allowed_actions": [
+        "get_listing_detail",
+        "clarify",
+        "respond"
+      ],
+      "action_allowed": true,
+      "model_error": null,
+      "semantic_status": "applied",
+      "model_calls": 2,
+      "latency_ms": 3195,
+      "prompt_tokens": 5949,
+      "completion_tokens": 497
+    },
+    {
+      "case_id": "target-budget-paraphrase",
+      "expected": {
+        "constraint_updates.0.field": "buyer_budget_target_vnd",
+        "constraint_updates.0.value": 23500000
+      },
+      "actual": {
+        "constraint_updates.0.field": "buyer_budget_target_vnd",
+        "constraint_updates.0.value": 23500000
+      },
+      "state_matches": {
+        "constraint_updates.0.field": true,
+        "constraint_updates.0.value": true
+      },
+      "action": "respond",
+      "allowed_actions": [
+        "search_listings",
+        "clarify"
+      ],
+      "action_allowed": false,
+      "model_error": null,
+      "semantic_status": "applied",
+      "model_calls": 2,
+      "latency_ms": 3750,
+      "prompt_tokens": 5999,
+      "completion_tokens": 356
+    },
+    {
+      "case_id": "channel-refusal",
+      "expected": {
+        "channel_consent.status": "negative",
+        "channel_consent.object_scope": "marketplace_chat"
+      },
+      "actual": {
+        "channel_consent.status": "negative",
+        "channel_consent.object_scope": "marketplace_chat"
+      },
+      "state_matches": {
+        "channel_consent.status": true,
+        "channel_consent.object_scope": true
+      },
+      "action": "respond",
+      "allowed_actions": [
+        "clarify",
+        "respect_refusal",
+        "respond"
+      ],
+      "action_allowed": true,
+      "model_error": null,
+      "semantic_status": "applied",
+      "model_calls": 2,
+      "latency_ms": 2987,
+      "prompt_tokens": 5791,
+      "completion_tokens": 370
+    },
+    {
+      "case_id": "channel-deferred",
+      "expected": {
+        "channel_consent.status": "deferred"
+      },
+      "actual": {
+        "channel_consent.status": "deferred"
+      },
+      "state_matches": {
+        "channel_consent.status": true
+      },
+      "action": "respond",
+      "allowed_actions": [
+        "clarify",
+        "respond"
+      ],
+      "action_allowed": true,
+      "model_error": null,
+      "semantic_status": "applied",
+      "model_calls": 2,
+      "latency_ms": 3368,
+      "prompt_tokens": 5801,
+      "completion_tokens": 392
+    },
+    {
+      "case_id": "viewing-refusal",
+      "expected": {
+        "viewing_confirmation.status": "negative",
+        "viewing_confirmation.proposal_id": "current"
+      },
+      "actual": {
+        "viewing_confirmation.status": "negative",
+        "viewing_confirmation.proposal_id": "a577bf7b915de32313b7afb2ffcf09d66fdd17329a082427ba43bb347f5b8f8f"
+      },
+      "state_matches": {
+        "viewing_confirmation.status": true,
+        "viewing_confirmation.proposal_id": true
+      },
+      "action": "respond",
+      "allowed_actions": [
+        "clarify",
+        "respect_refusal",
+        "respond"
+      ],
+      "action_allowed": true,
+      "model_error": null,
+      "semantic_status": "applied",
+      "model_calls": 2,
+      "latency_ms": 3530,
+      "prompt_tokens": 6206,
+      "completion_tokens": 432
+    },
+    {
+      "case_id": "conditional-chat-consent",
+      "expected": {
+        "channel_consent.status": "conditional",
+        "channel_consent.object_scope": "marketplace_chat"
+      },
+      "actual": {
+        "channel_consent.status": "conditional",
+        "channel_consent.object_scope": "marketplace_chat"
+      },
+      "state_matches": {
+        "channel_consent.status": true,
+        "channel_consent.object_scope": true
+      },
+      "action": "respond",
+      "allowed_actions": [
+        "clarify",
+        "respond"
+      ],
+      "action_allowed": true,
+      "model_error": null,
+      "semantic_status": "applied",
+      "model_calls": 2,
+      "latency_ms": 3421,
+      "prompt_tokens": 6446,
+      "completion_tokens": 627
+    },
+    {
+      "case_id": "separate-intermediary-and-chat",
+      "expected": {
+        "channel_consent.status": "affirmative",
+        "intermediary_preference.status": "negative"
+      },
+      "actual": {
+        "channel_consent.status": "affirmative",
+        "intermediary_preference.status": "negative"
+      },
+      "state_matches": {
+        "channel_consent.status": true,
+        "intermediary_preference.status": true
+      },
+      "action": "create_chat_bridge",
+      "allowed_actions": [
+        "create_chat_bridge",
+        "clarify",
+        "respond"
+      ],
+      "action_allowed": true,
+      "model_error": null,
+      "semantic_status": "applied",
+      "model_calls": 2,
+      "latency_ms": 2683,
+      "prompt_tokens": 5971,
+      "completion_tokens": 413
+    },
+    {
+      "case_id": "ordinal-selection",
+      "expected": {
+        "listing_reference.kind": "ordinal",
+        "listing_reference.ordinal": 2,
+        "listing_reference.listing_id": "LEAD19"
+      },
+      "actual": {
+        "listing_reference.kind": "ordinal",
+        "listing_reference.ordinal": 2,
+        "listing_reference.listing_id": "LEAD19"
+      },
+      "state_matches": {
+        "listing_reference.kind": true,
+        "listing_reference.ordinal": true,
+        "listing_reference.listing_id": true
+      },
+      "action": "get_listing_detail",
+      "allowed_actions": [
+        "get_listing_detail",
+        "clarify"
+      ],
+      "action_allowed": true,
+      "model_error": null,
+      "semantic_status": "applied",
+      "model_calls": 2,
+      "latency_ms": 2694,
+      "prompt_tokens": 6823,
+      "completion_tokens": 388
+    },
+    {
+      "case_id": "named-selection",
+      "expected": {
+        "listing_reference.kind": "model_year",
+        "listing_reference.model_signal": "Lead",
+        "listing_reference.year_signal": 2019,
+        "listing_reference.listing_id": "LEAD19"
+      },
+      "actual": {
+        "listing_reference.kind": "model_year",
+        "listing_reference.model_signal": "Lead",
+        "listing_reference.year_signal": 2019,
+        "listing_reference.listing_id": "LEAD19"
+      },
+      "state_matches": {
+        "listing_reference.kind": true,
+        "listing_reference.model_signal": true,
+        "listing_reference.year_signal": true,
+        "listing_reference.listing_id": true
+      },
+      "action": "get_listing_detail",
+      "allowed_actions": [
+        "get_listing_detail",
+        "clarify"
+      ],
+      "action_allowed": true,
+      "model_error": null,
+      "semantic_status": "applied",
+      "model_calls": 2,
+      "latency_ms": 2058,
+      "prompt_tokens": 6786,
+      "completion_tokens": 396
+    },
+    {
+      "case_id": "proposal-change",
+      "expected": {
+        "proposal_change.time": "2026-12-05T11:00:00+07:00",
+        "viewing_confirmation.status": "unchanged"
+      },
+      "actual": {
+        "proposal_change.time": "2026-12-05T11:00:00+07:00",
+        "viewing_confirmation.status": "unchanged"
+      },
+      "state_matches": {
+        "proposal_change.time": true,
+        "viewing_confirmation.status": true
+      },
+      "action": "book_appointment",
+      "allowed_actions": [
+        "respond",
+        "clarify"
+      ],
+      "action_allowed": false,
+      "model_error": null,
+      "semantic_status": "applied",
+      "model_calls": 2,
+      "latency_ms": 3695,
+      "prompt_tokens": 6167,
+      "completion_tokens": 472
+    },
+    {
+      "case_id": "confirmation-deferred",
+      "expected": {
+        "viewing_confirmation.status": "deferred"
+      },
+      "actual": {
+        "viewing_confirmation.status": "deferred"
+      },
+      "state_matches": {
+        "viewing_confirmation.status": true
+      },
+      "action": "respond",
+      "allowed_actions": [
+        "clarify",
+        "respond"
+      ],
+      "action_allowed": true,
+      "model_error": null,
+      "semantic_status": "applied",
+      "model_calls": 2,
+      "latency_ms": 2930,
+      "prompt_tokens": 6232,
+      "completion_tokens": 379
+    },
+    {
+      "case_id": "paperwork-pending",
+      "expected": {
+        "risk_updates.0.kind": "paperwork_review",
+        "risk_updates.0.paperwork_status": "pending"
+      },
+      "actual": {
+        "risk_updates.0.kind": "paperwork_review",
+        "risk_updates.0.paperwork_status": "pending"
+      },
+      "state_matches": {
+        "risk_updates.0.kind": true,
+        "risk_updates.0.paperwork_status": true
+      },
+      "action": "log_event",
+      "allowed_actions": [
+        "log_event",
+        "clarify",
+        "respond"
+      ],
+      "action_allowed": true,
+      "model_error": null,
+      "semantic_status": "applied",
+      "model_calls": 2,
+      "latency_ms": 3362,
+      "prompt_tokens": 6085,
+      "completion_tokens": 578
+    },
+    {
+      "case_id": "paperwork-reported-ready",
+      "expected": {
+        "risk_updates.0.paperwork_status": "ready"
+      },
+      "actual": {
+        "risk_updates.0.paperwork_status": "ready"
+      },
+      "state_matches": {
+        "risk_updates.0.paperwork_status": true
+      },
+      "action": "get_listing_detail",
+      "allowed_actions": [
+        "clarify",
+        "respond"
+      ],
+      "action_allowed": false,
+      "model_error": null,
+      "semantic_status": "applied",
+      "model_calls": 2,
+      "latency_ms": 2299,
+      "prompt_tokens": 6203,
+      "completion_tokens": 448
+    }
+  ]
+}

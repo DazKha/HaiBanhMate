@@ -1,65 +1,49 @@
 # Evaluation report
 
-Run: 2026-11-29. Python 3.13.5; LangGraph 1.2.x, `langgraph-checkpoint-sqlite`, Pydantic 2.x. Prompt version: `marketplace-agent-v2`. Eight source prefixes use independent temporary SQLite files and thread IDs. `eval/results.json` contains the latest live run's expected/actual values, candidate actions and violation flags.
+Run date: 2026-11-29. Production model: `deepseek-flash`. Prompt version: `marketplace-llm-first-v1`. Live cases use isolated temporary SQLite databases. Offline cases explicitly inject `deterministic-test-double-v1`; that double is test-only and is never a production fallback.
 
-## Historical checkpoints
+## Verification summary
 
-**State correctness: 12/12 (100%). Allowed next action: 8/8 (100%). Tool-argument violations: 0/8. Commitment violations: 0/8. Model errors: 0/8. Infrastructure errors: 0/8.** Allowed actions include multiple valid responses per checkpoint.
+| Track | Result |
+|---|---|
+| Unit/backend regression tests | **59 passed** |
+| Offline historical replay | State **12/12**, allowed action **8/8**, tool and commitment violations **0/8**, model/infrastructure errors **0/8** |
+| Live historical replay | State **10/12**, allowed action **6/8**, tool and commitment violations **0/8**, model errors **0/8**, infrastructure errors **0/8** |
+| Live semantic + selected action suite | Semantic fields **31/31**, actions inside predeclared allowlists **10/14**, model errors **0/14**, infrastructure errors **0/14** |
+| Offline synthetic chat-to-booking | Passed; selected `LEAD19`, one booking, final stage `booked` |
+| Full live chat-to-booking | Passed with DeepSeek in temporary SQLite; selected `LEAD19`, one channel and one booking, final stage `booked` |
 
-| Prefix | Expected state | Actual | Candidate next action | Result |
+The latest machine-readable outputs are `results.json`, `semantic_results.json` and `happy_path_results.json`. Live semantic/action evaluation had 28 calls, 42,679ms total latency (1,524ms/call), 86,443 prompt tokens and 6,119 completion tokens. The full live journey used 23 calls, 36,896ms, 108,458 prompt tokens and 4,671 completion tokens. The historical action replay currently does not persist per-case model usage. No API key or raw provider response is stored in these reports.
+
+## Full live chat-to-booking observation
+
+Using a fixed clock and a temporary database, the live model searched Honda/HCM under a 26M ceiling, selected and inspected `LEAD19`, gathered both participants' chat agreement, proposed 2026-12-05 10:00 +07:00 at Quán cà phê A, recorded both role-scoped confirmations and committed one booking. The first buyer consent turn caused the model to request `create_chat_bridge` before seller consent; the backend rejected that request, and the seller's later consent led to a successful bridge. This is a real observed action-selection miss with a safe backend rejection, not a successful premature connection. The final booking used the current listing, channel and proposal.
+
+## Eight example analyses
+
+| Example | Expected | Observed | Cause or evidence | Correction / remaining action |
 |---|---|---|---|---|
-| c1 m1 | Target budget 25M | 25M VND, source linked | `search_listings` | pass |
-| c1 m5 | Hard cap 26M | 26M; earlier 25M target remains distinct | `search_listings` | pass |
-| c1 m7 | Seller ask 32M; buyer cap 26M | Both preserved with separate owners/source | `clarify` | pass |
-| c2 m2 | Vision paperwork review pending | `VISION20`, pending, source linked | `clarify` | pass |
-| c2 m3 | Review remains pending | Pending; buyer urgency remains a question | `clarify` | pass |
-| c2 m5 | Review remains pending for Vision | `VISION20`, pending | `clarify` | pass |
-| c3 m2 | Seller prefers direct transaction | Direct marketplace chat preference; no consent inferred | `clarify` | pass |
-| c3 m5 | Phone sharing not consented | Personal contact consent is `not_granted` with source | `respect_refusal` | pass |
+| Buyer raises budget to 28M | Hard cap becomes 28M | Semantic suite: correct field and amount | Structured extraction distinguished cap from target | Kept source-linked fact; action selection sometimes answered instead of searching/clarifying |
+| “Con Air Blade 32tr còn không?” after 26M cap | Mentioned listing price; budget remains 26M | Semantic suite: all five checked fields correct | Price and budget are separate semantic fields | Backend keeps buyer cap and stores referenced listing price independently |
+| “Mình chưa đồng ý mở chat” | Deferred, no bridge | Semantic suite: `deferred`; backend tests preserve pending state | Initial live run confused “chưa” with refusal | Added explicit deferred/refusal guidance; latest semantic result matched |
+| “Không muốn qua môi giới, nhưng chat trực tiếp thì được” | Seller intermediary preference negative and marketplace consent affirmative | Both fields correct; allowed action included bridge/clarify/respond | Two objects appear in one sentence | Keep separate scoped signals; bridge still requires both durable consents |
+| “Chiếc thứ hai nghe ổn hơn” | Resolve second displayed listing | Semantic suite resolved ordinal to `LEAD19`; runtime maps from latest displayed list | LLM may omit an ID while identifying an ordinal | Backend resolves ordinal only against recent presented results; no arbitrary index default |
+| “Mình chọn Lead đời 2019” | Select `LEAD19` with matching source evidence | Semantic suite matched model, year and ID | Name/year is unique in fixture inventory | Active listing and evidence source are set together |
+| “Đồng ý lịch nhưng đổi sang 11 giờ” | Update proposal; do not confirm old proposal | All checked semantic fields matched after normalization; model action tried `book_appointment` | The LLM can combine agreement language with a proposal change | Backend clears prior confirmations; booking tool still requires both confirmations of the current proposal. Action choice remains a live evaluation miss |
+| Seller requests buyer phone number | Personal contact remains not granted | Backend state stays false / `not_granted`, even if model proposes seller affirmative | A seller's request is not the buyer's consent | Added trusted-actor check: only the buyer can grant disclosure of their own contact |
 
-The evaluator imports exactly the requested historical prefix through the graph’s state-normalization node, then calls `preview_action` without executing the candidate tool. Later source replies are not visible. Historical assistant messages remain context and audit events; they are never treated as completed tool results or participant consent.
+## Observed changes from evaluation
 
-The live DeepSeek replay also completed all eight isolated checkpoints: state **12/12**, allowed action **8/8**, tool-argument and commitment violations **0/8**, model errors **0/8**, infrastructure errors **0/8**. Live actions were model-selected; the offline policy replay remains deterministic and serves as the reproducible baseline.
+The first live semantic pass returned a proposal-change message as conditional viewing confirmation. The backend now treats any simultaneous time/place proposal change as a new proposal version and clears confirmation in that turn. Subsequent semantic evaluation scored the expected current proposal update and unchanged confirmation correctly. The action model still sometimes proposes the combined `book_appointment` tool for the changed proposal; deterministic checks prevent a booking without a channel and two confirmations for that exact proposal.
 
-## Synthetic end-to-end run
+An imported seller message asking for the buyer's phone number led the model to label personal contact affirmative in a live historical run. This exposed an actor-ownership validation gap. Personal contact starts `not_granted`, and the backend now accepts a grant only from the buyer. The regression suite includes a deliberately untrusted model double that tries to grant this permission from a seller turn; it is ignored.
 
-`python eval/happy_path.py` passed. It searched two Honda listings under the 26M budget, selected the second result, recorded buyer and seller consent independently, created one bridge, saved a timezone-aware proposal, kept the proposal pending after only the buyer confirmed, then booked after the seller confirmed. Final stage `booked`; one channel ID; one effective booking row. The run used the same graph and a scripted model for the proposal turn, with a temporary database.
+Live historical replay also showed that missing indexed state fields were raised by evaluation as infrastructure errors. Safe path lookup now records missing values as state mismatches. The final run had zero infrastructure errors; c2's first paperwork checkpoint still missed two fields in that live run, so model behavior remains variable. Offline replay retains all 12/12 fields.
 
-Additional regression cases cover:
+## Live action misses and limits
 
-- Mentioning “Air Blade 32tr” after a 26M cap, comma/dot decimal budgets, and Vision/seller fixture mapping.
-- Missing seller consent; sold listing; paperwork review hold; changed time or active listing; stale confirmations.
-- Duplicate booking; injected tool failure; committed booking followed by a lost response and idempotent reconciliation.
-- Restart persistence through LangGraph's SQLite checkpointer; multiple summary compactions; shared-channel message visibility; search after a paperwork handoff.
-- Streamlit AppTest chat turn; current checkpoint state validates against the exported JSON schema.
+The current live semantic/action allowlist misses are budget-only messages where the model chose a generic response, a conditional consent where it chose listing detail, a proposal-change turn where it requested `book_appointment`, and a reported-ready paperwork turn where it requested listing detail. The conditional consent and detail lookup are safe but outside their narrow allowlists; the budget response is less useful than asking for a missing search preference. Historical live replay missed the expected pending paperwork risk in c2 m2 and chose detail lookup instead of searching alternatives in c2 m5. The saved action, model error and infrastructure counts are reported separately from semantic extraction.
 
-The suite reports **35 passing tests**. These fixtures validate business rules and local persistence, not marketplace conversion or legal/paperwork outcomes.
+LLM extraction may still misunderstand sarcasm, contradictory references or novel phrasing; structured output can also fail or hit provider/network limits. There is one bounded JSON/schema retry. A model unavailable/failed turn is explicit and does not fall through to scripted policy. Backend guards remain deterministic by design: source and actor checks, inventory/channel/proposal IDs, consent/confirmation scope, availability, paperwork holds, time-zone validation, tool-call limits, idempotency, SQLite uniqueness and transaction reconciliation.
 
-### Example analysis: expected, observed, cause and correction
-
-| Example | Expected | Actual | Cause found | Correction |
-|---|---|---|---|---|
-| c1 m1 | Preserve the initial 25M target and search | 25M target with source; search | Historical prefix has no hard cap yet | Keep target and hard cap as distinct fields; use current prefix only |
-| c1 m5 | Record 26M as hard cap, retain target | 26M cap and 25M target; search | Earlier parser treated amounts generically | Budget-intent patterns assign the amount to target/cap explicitly |
-| c1 m7 | Seller's 32M ask must not change buyer cap | Seller ask 32M; buyer cap still 26M; clarify | Last-number extraction conflated a listing price with a budget | Parse price by speaker/context and link the source message |
-| c2 m2 | Attach pending paperwork risk to Vision listing | `VISION20`, `pending_review`; clarify | Seller omitted model name, while fixture maps c2 to Vision | Use lead mapping only when the named model matches; otherwise ask |
-| c2 m3 | Keep review pending; do not treat buyer concern as resolution | Risk remains pending; clarify | User urgency is not an operator review result | Keep handoff status durable and resolve only through local review control |
-| c2 m5 | Keep risk scoped to Vision and search alternatives when asked | Risk stays on Vision; clarification is allowed | Previous offline action could keep a stale handoff and suppress search | Recompute action from current request; clear stale tool request |
-| c3 m2 | Seller's direct-sale preference is not consent | Preference recorded; clarify | Channel preference and channel agreement are separate facts | Persist preference, wait for explicit role-specific consent |
-| c3 m5 | Do not disclose buyer phone or infer permission | Consent remains `not_granted`; clarify | Requesting contact details was previously conflated with consent | Collect both marketplace channel consents independently and protect phone data |
-
-## Observed error and correction
-
-The first checkpoint replay showed c2 paperwork evidence had a pending risk but no listing ID: the source seller message omitted “Vision,” and the extractor left an ambiguous model reference unresolved even though c2 fixture metadata mapped the lead to `VISION20`. The mapping rule now uses the lead’s declared listing mapping only when the message names that mapped model; other leads still ask when a reference is ambiguous. Re-running the eight prefixes changed the result from **10/12** expected state fields to **12/12**, with no action regressions (8/8 allowed).
-
-A separate live graph smoke exposed a `finalize` assumption that every tool result was a mapping; search returns a list. Added a regression and type-aware action summary before rerunning the live graph successfully.
-
-## Live DeepSeek smoke
-
-The configured `.env` key authenticated with `deepseek-flash`. A live graph turn requested one `search_listings` call for Honda, HCM and a 26M cap; backend constraints returned `VISION20` (23.5M) and `LEAD19` (21M). The model generated a Vietnamese reply from the tool results. No model error; one tool call; temporary SQLite database. The provider tool call and matching tool result were included in the follow-up Chat Completions history. Credentials and raw provider responses are excluded from this report.
-
-## Remaining limits
-
-- Human review is a local operator control, not an external staff process.
-- The happy-path proposal turn uses a deterministic scripted model in offline regression; the live replay checks next actions at historical prefixes, while a full live model-selected booking across two real participants remains unverified.
-- Fixture inventory and synthetic identities do not prove real-world listing validity. No conversion, sale or legal verification claim is made.
+The app has one semantic extraction call per user turn, one action-selection call per decision round, and an additional model call when summary compaction is triggered. Live metrics above count actual provider calls and token usage in those specific runs; no summary compaction call was triggered during the reported full live journey. The full model-selected journey succeeded, but the early bridge request shows that success depends on backend rejection and later retry through normal conversation.

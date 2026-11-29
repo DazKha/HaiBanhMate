@@ -1,5 +1,5 @@
 {
-  "mode": "offline-scripted-model",
+  "mode": "deterministic-test-double",
   "steps": [
     {
       "step": 1,
@@ -68,7 +68,7 @@
       "lead_stage": "awaiting_channel_consent",
       "active_listing": "LEAD19",
       "tool_result": null,
-      "response": "Đã ghi nhận sự đồng ý của bạn. Cần sự đồng ý riêng của bên còn lại trước khi mở chat."
+      "response": "Đã ghi nhận thông tin."
     },
     {
       "step": 4,
@@ -96,14 +96,14 @@
         },
         "status": "success"
       },
-      "response": "Mình đã lưu đề xuất xem xe. Cần xác nhận từ cả buyer và seller cho đúng giờ, địa điểm và xe."
+      "response": "Mình đã lưu đề xuất xem xe; cần hai bên xác nhận đúng lịch."
     },
     {
       "step": 6,
       "lead_stage": "viewing_awaiting_confirmation",
       "active_listing": "LEAD19",
       "tool_result": null,
-      "response": "Đã ghi nhận xác nhận của bạn; đang chờ bên còn lại xác nhận đúng đề xuất này."
+      "response": "Đã ghi nhận thông tin."
     },
     {
       "step": 7,

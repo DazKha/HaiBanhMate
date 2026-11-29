@@ -193,12 +193,26 @@
       "type": "array"
     },
     "channel_id": {
-      "title": "Channel Id",
-      "type": "string"
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Channel Id"
     },
     "booking_id": {
-      "title": "Booking Id",
-      "type": "string"
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Booking Id"
     },
     "last_action": {
       "additionalProperties": true,
@@ -220,6 +234,128 @@
         }
       ],
       "title": "Model Tool Call"
+    },
+    "channel_context": {
+      "additionalProperties": true,
+      "title": "Channel Context",
+      "type": "object"
+    },
+    "previous_channels": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Previous Channels",
+      "type": "array"
+    },
+    "historical_bookings": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Historical Bookings",
+      "type": "array"
+    },
+    "channel_consent_response": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Channel Consent Response"
+    },
+    "confirmation_response": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Confirmation Response"
+    },
+    "proposal_updated_this_turn": {
+      "title": "Proposal Updated This Turn",
+      "type": "boolean"
+    },
+    "stale_channel_message": {
+      "title": "Stale Channel Message",
+      "type": "boolean"
+    },
+    "booking_listing_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Booking Listing Id"
+    },
+    "semantic_update": {
+      "additionalProperties": true,
+      "title": "Semantic Update",
+      "type": "object"
+    },
+    "semantic_status": {
+      "title": "Semantic Status",
+      "type": "string"
+    },
+    "semantic_error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Semantic Error"
+    },
+    "model_status": {
+      "title": "Model Status",
+      "type": "string"
+    },
+    "model_usage": {
+      "additionalProperties": true,
+      "title": "Model Usage",
+      "type": "object"
+    },
+    "last_search_presented": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Last Search Presented",
+      "type": "array"
+    },
+    "listing_selection": {
+      "additionalProperties": true,
+      "title": "Listing Selection",
+      "type": "object"
+    },
+    "summary_status": {
+      "title": "Summary Status",
+      "type": "string"
+    },
+    "summary_error": {
+      "title": "Summary Error",
+      "type": "string"
+    },
+    "verification_requests": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Verification Requests",
+      "type": "array"
     }
   },
   "title": "LeadState",

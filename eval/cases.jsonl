@@ -4,5 +4,5 @@
 {"case_id":"c2-m2","conversation_id":"c2","through_message":2,"expected":{"risks.0.listing_id":"VISION20","risks.0.status":"pending_review"},"allowed_actions":["clarify","log_event","get_listing_detail"]}
 {"case_id":"c2-m3","conversation_id":"c2","through_message":3,"expected":{"risks.0.status":"pending_review"},"allowed_actions":["clarify","log_event","get_listing_detail"]}
 {"case_id":"c2-m5","conversation_id":"c2","through_message":5,"expected":{"risks.0.listing_id":"VISION20","risks.0.status":"pending_review"},"allowed_actions":["clarify","log_event","search_listings"]}
-{"case_id":"c3-m2","conversation_id":"c3","through_message":2,"expected":{"channel_preferences.seller":"direct_marketplace_chat"},"allowed_actions":["clarify","create_chat_bridge","log_event"]}
+{"case_id":"c3-m2","conversation_id":"c3","through_message":2,"expected":{"channel_preferences.seller.status":"negative"},"allowed_actions":["clarify","create_chat_bridge","log_event"]}
 {"case_id":"c3-m5","conversation_id":"c3","through_message":5,"expected":{"facts.personal_contact_consent.value":false,"facts.personal_contact_consent.status":"not_granted"},"allowed_actions":["respect_refusal","clarify","log_event"]}

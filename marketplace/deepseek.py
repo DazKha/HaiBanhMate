@@ -1,52 +1,148 @@
-"""DeepSeek tool-calling adapter. The backend remains authoritative for all actions."""
-import json, os, re
+"""DeepSeek JSON semantic extraction and provider-native tool calling."""
+import json
+import os
+import time
+from pathlib import Path
+
 from openai import OpenAI
-from .schemas import tool_definitions
+from pydantic import ValidationError
 
-PROMPT_VERSION='marketplace-agent-v2'
+from .schemas import RollingSummary, SemanticUpdate, TOOL_MODELS, tool_definitions
 
-FUNCTIONS=tool_definitions()
+PROMPT_VERSION = "marketplace-llm-first-v1"
+FUNCTIONS = tool_definitions()
+
+SEMANTIC_SYSTEM = """You interpret Vietnamese marketplace conversations. Return only a JSON object matching the supplied schema. Understand paraphrases, negation, conditional agreement, corrections, references to earlier messages and the difference between budget and a mentioned vehicle price. For consent, distinguish negative refusal (for example 'không đồng ý') from deferred/not decided (for example 'chưa đồng ý', 'để hỏi lại', 'chưa chốt'). Do not infer agreement from a preference about intermediaries. Distinguish a platform chat from a viewing proposal. Only report what the speaker says; do not claim verification. Use the exact current message ID and an exact evidence quote supplied in the context. Use a listing ID only if it appears in the supplied inventory, recent search results or current listing; when an ordinal refers to a presented result, include that result's ID. Use status unchanged when there is no relevant signal; use unclear and ask a question when meaning or reference is ambiguous. A conditional agreement is never affirmative. A message proposing a different time/place is not confirmation of the current proposal: set viewing_confirmation to unchanged, and express the change in proposal_change. Represent a changed time as a complete ISO-8601 timestamp retaining the current proposal's date and UTC offset. If details cannot be established, ask for clarification."""
+
+ACTION_SYSTEM = """You are a careful two-sided motorbike marketplace assistant. Reply in Vietnamese unless the participant writes in another language. Choose the next best action from the current state, latest validated semantic update, tool results and full relevant conversation. You may call at most one tool per response; after its result you may choose another tool. When the semantic update requests search_listings or changes buyer search constraints, search if the known constraints are enough to form a useful query; if the buyer requests alternatives, a new search or the required preferences are already known, prefer search_listings even when an older selected listing or paperwork hold exists. Otherwise ask for the missing key preference (such as model or area) instead of giving a generic acknowledgement. When availability or details for a named/current listing are requested, get_listing_detail. A conditional or deferred consent must never cause a bridge request. Never claim a tool succeeded before its result. Do not invent consent, confirmations, availability, review outcomes or completed actions. Consent is separately persisted per participant and listing context. Booking is permitted only for the current available listing and current proposal after both participants confirmed that exact proposal. A paperwork review hold blocks booking for its listing. Preserve buyer constraints. Keep buyer and seller audience boundaries. Use log_event only when a local review handoff or event record is warranted; a reported-ready claim is not by itself a handoff. For tool calls include concise decision_reason and evidence IDs when supported by the tool schema. If an action is unclear or unsafe, ask a focused question."""
+
+SUMMARY_SYSTEM = "Compact older marketplace conversation into a concise rolling summary. Preserve decisions, selected and rejected listings with reasons, buyer/seller constraints, promises, unresolved questions, consent scope, current proposal, risks and handoffs. Keep the previous summary and add only durable context from newly compacted messages. Do not turn reported claims into verified facts. Return JSON with a single summary string."
 
 
-SYSTEM='''You are a careful two-sided motorbike marketplace assistant. Reply in Vietnamese unless the user uses another language. Ask focused questions when missing facts change the next action. Use tools when appropriate. Make no more than one tool call in a response. Do not invent consent, confirmations, availability, review outcomes or completed actions. Channel consent is captured separately from participant messages; booking confirmation is scoped to the exact current proposal. Never treat a tool request as success: wait for its result. Do not relax hard buyer budget or constraints. Distinguish budget target, hard cap, seller ask and a mentioned listing price. Buyer and seller statements are reported, not verified. Keep audience and channel visibility correct. A buyer's selected listing is only current after explicit selection or a listing-detail result. A paperwork handoff stays pending until resolved. Summarize search result trade-offs and preserve the user's choices.'''
 class DeepSeekAgent:
- def __init__(self,model=None,api_key=None,client=None):
-  self.model=model or os.getenv('DEEPSEEK_MODEL','deepseek-flash'); key=api_key or os.getenv('DEEPSEEK_API_KEY')
-  if client is None and not key: raise ValueError('DEEPSEEK_API_KEY is not configured')
-  self.client=client or OpenAI(api_key=key,base_url='https://api.deepseek.com',timeout=20.0,max_retries=0)
- def __call__(self,state):
-  m=state['input']; context={k:state.get(k) for k in ('constraints','facts','active_listing','risks','open_questions','channel_consents','channel_preferences','pending_proposal','pending_confirmations','lead_stage','summary','last_search_results','tool_result')}
-  msgs=[{'role':'system','content':SYSTEM},{'role':'system','content':'Current lead state: '+json.dumps(context,ensure_ascii=False,default=str)}]
-  msgs.extend({'role':'assistant' if x.get('sender')=='agent' else 'user','content':f"[{x.get('sender')}] {x.get('text','')}"} for x in state.get('recent_messages',[])[-16:])
-  if not state.get('recent_messages') or state['recent_messages'][-1].get('message_id')!=m['message_id']: msgs.append({'role':'user','content':f"[{m['sender']}] {m['text']}"})
-  if state.get('tool_result') and state.get('model_tool_call'):
-   call=state['model_tool_call']
-   msgs.extend([{'role':'assistant','tool_calls':[{'id':call['id'],'type':'function','function':{'name':call['name'],'arguments':json.dumps(call['arguments'],ensure_ascii=False)}}]}, {'role':'tool','tool_call_id':call['id'],'content':json.dumps(state['tool_result'],ensure_ascii=False,default=str)}])
-  choice_mode='none' if state.get('tool_result') else 'auto'
-  response=self.client.chat.completions.create(model=self.model,messages=msgs,tools=FUNCTIONS,tool_choice=choice_mode,parallel_tool_calls=False,temperature=.2,max_tokens=800,extra_body={'thinking':{'type':'disabled'}})
-  msg=response.choices[0].message; name=args=None
-  if msg.tool_calls:
-   if len(msg.tool_calls)>1: raise ValueError('Only one tool call is accepted per model round')
-   call=msg.tool_calls[0]; name=call.function.name; args=json.loads(call.function.arguments); call_id=getattr(call,'id',None) or f"call-{state.get('turn',0)}"; state['model_tool_call_id']=call_id; state['model_tool_call']={'id':call_id,'name':name,'arguments':args}
-  elif not state.get('tool_result') and msg.content:
-   match=re.search(r'<tool_call>\s*(search_listings|get_listing_detail|create_chat_bridge|book_appointment|log_event)(\{.*?\})\s*</tool_call>',msg.content,re.S)
-   if match:
-    name=match.group(1); args=json.loads(match.group(2)); state['model_tool_call']={'id':f"inline-{state.get('turn',0)}",'name':name,'arguments':args}
-  if name:
-   if name=='search_listings':
-    if 'brand' not in args and 'brands' in args: args['brand']=args.pop('brands')
-    if 'price_range' not in args and 'max_price_vnd' in args: args['price_range']=[0,int(args.pop('max_price_vnd'))]
-   if name not in {x['function']['name'] for x in FUNCTIONS}: raise ValueError('Unsupported model tool')
-   state['tool_request']={'name':name,'args':args}; state['last_response']='Mình đang kiểm tra thông tin phù hợp.'
-  else:
-   state['last_response']=msg.content or 'Bạn có thể chia sẻ thêm một tiêu chí để mình hỗ trợ?'; state['tool_request']=None
-  return state
+    def __init__(self, model=None, api_key=None, client=None):
+        self.model = model or os.getenv("DEEPSEEK_MODEL", "deepseek-flash")
+        key = api_key or os.getenv("DEEPSEEK_API_KEY")
+        if client is None and not key:
+            raise ValueError("DEEPSEEK_API_KEY is not configured")
+        self.client = client or OpenAI(api_key=key, base_url="https://api.deepseek.com", timeout=25.0, max_retries=0)
+        self.metrics = {"calls": 0, "latency_ms": 0, "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
 
-def load_env_file(path='.env'):
- try: lines=open(path,encoding='utf-8').read().splitlines()
- except FileNotFoundError: return
- for line in lines:
-  line=line.strip()
-  if not line or line.startswith('#') or '=' not in line: continue
-  key,value=line.split('=',1); key=key.strip(); value=value.strip().strip('"').strip("'")
-  if key and key not in os.environ: os.environ[key]=value
+    def _call(self, **kwargs):
+        started = time.perf_counter()
+        response = self.client.chat.completions.create(model=self.model, **kwargs)
+        self.metrics["calls"] += 1
+        self.metrics["latency_ms"] += round((time.perf_counter() - started) * 1000)
+        usage = getattr(response, "usage", None)
+        for name, attr in (("prompt_tokens", "prompt_tokens"), ("completion_tokens", "completion_tokens"), ("total_tokens", "total_tokens")):
+            self.metrics[name] += int(getattr(usage, attr, 0) or 0)
+        return response
+
+    def extract(self, context):
+        """One semantic extraction call, with one bounded retry on invalid JSON/schema."""
+        payload = json.dumps(context, ensure_ascii=False, default=str)
+        schema = SemanticUpdate.model_json_schema()
+        required = set(schema.get("required", []))
+        last_error = None
+        for attempt in range(2):
+            correction = "" if attempt == 0 else f"The prior output was invalid ({type(last_error).__name__}). Return a complete corrected JSON object."
+            messages = [
+                {"role": "system", "content": SEMANTIC_SYSTEM},
+                {"role": "system", "content": f"Return JSON matching this JSON schema. All schema-required fields must be present. Schema: {json.dumps(schema, ensure_ascii=False)}"},
+                {"role": "user", "content": f"json\nContext: {payload}\n{correction}"},
+            ]
+            response = self._call(messages=messages, response_format={"type": "json_object"}, temperature=0, max_tokens=1800, extra_body={"thinking": {"type": "disabled"}})
+            content = response.choices[0].message.content or ""
+            try:
+                parsed = json.loads(content)
+                missing = required - parsed.keys()
+                if missing:
+                    raise ValueError("Missing required semantic fields")
+                return SemanticUpdate.model_validate(parsed)
+            except (ValueError, TypeError, json.JSONDecodeError, ValidationError) as exc:
+                last_error = exc
+        raise ValueError("Semantic extraction returned invalid structured output") from last_error
+
+    def compact_summary(self, previous, messages, state):
+        payload={"previous_summary":previous,"new_messages":messages,"validated_state":state}
+        for attempt in range(2):
+            response=self._call(messages=[{"role":"system","content":SUMMARY_SYSTEM},{"role":"user","content":"Return json: "+json.dumps(payload,ensure_ascii=False,default=str)}],response_format={"type":"json_object"},temperature=0,max_tokens=800,extra_body={"thinking":{"type":"disabled"}})
+            try:
+                return RollingSummary.model_validate_json(response.choices[0].message.content or "").summary
+            except (ValueError,ValidationError) as exc:
+                if attempt: raise ValueError("Summary compaction returned invalid structured output") from exc
+        return previous
+
+    @staticmethod
+    def _context(state):
+        return {key: state.get(key) for key in (
+            "conversation_id", "input", "participants", "lead_stage", "constraints", "facts", "active_listing",
+            "risks", "open_questions", "channel_consents", "channel_preferences", "pending_proposal",
+            "pending_confirmations", "summary", "recent_messages", "last_search_presented", "last_search_results",
+            "search_results", "channel_id", "channel_context", "tool_result", "model_error",
+            "semantic_update", "semantic_status", "verification_requests", "listing_selection",
+        )}
+
+    def __call__(self, state):
+        current = state.get("input", {})
+        context = self._context(state)
+        messages = [
+            {"role": "system", "content": ACTION_SYSTEM},
+            {"role": "system", "content": "Current state and available evidence: " + json.dumps(context, ensure_ascii=False, default=str)},
+        ]
+        for item in state.get("recent_messages", [])[-24:]:
+            role = "assistant" if item.get("sender") == "agent" else "user"
+            scope = f"audience={item.get('audience', 'assistant')}; channel={item.get('channel_id') or 'assistant'}"
+            messages.append({"role": role, "content": f"[{item.get('sender')}; {scope}] {item.get('text', '')}"})
+        if not state.get("recent_messages") or state["recent_messages"][-1].get("message_id") != current.get("message_id"):
+            messages.append({"role": "user", "content": f"[{current.get('sender')}] {current.get('text', '')}"})
+        if state.get("tool_result") and state.get("model_tool_call"):
+            call = state["model_tool_call"]
+            messages.extend([
+                {"role": "assistant", "tool_calls": [{"id": call["id"], "type": "function", "function": {"name": call["name"], "arguments": json.dumps(call["arguments"], ensure_ascii=False)}}]},
+                {"role": "tool", "tool_call_id": call["id"], "content": json.dumps(state["tool_result"], ensure_ascii=False, default=str)},
+            ])
+        response = self._call(
+            messages=messages, tools=FUNCTIONS, tool_choice="auto", parallel_tool_calls=False,
+            temperature=0.2, max_tokens=900, extra_body={"thinking": {"type": "disabled"}},
+        )
+        message = response.choices[0].message
+        calls = message.tool_calls or []
+        if len(calls) > 1:
+            raise ValueError("Only one tool call is accepted per model round")
+        if calls:
+            call = calls[0]
+            name = call.function.name
+            if name not in TOOL_MODELS:
+                raise ValueError("Unsupported model tool")
+            provider_args = json.loads(call.function.arguments)
+            raw_args = dict(provider_args)
+            metadata = {key: raw_args.pop(key, None) for key in ("decision_reason", "evidence")}
+            args = TOOL_MODELS[name].model_validate(raw_args).model_dump(mode="json", exclude_none=True)
+            call_id = call.id or f"call-{state.get('turn', 0)}-{state.get('tool_rounds', 0)}"
+            state["model_tool_call"] = {"id": call_id, "name": name, "arguments": provider_args}
+            state["tool_request"] = {"name": name, "args": {**args, **{key: value for key, value in metadata.items() if value is not None}}}
+            state["last_response"] = "Mình đang kiểm tra thông tin phù hợp."
+            evidence = metadata.get("evidence") or [current.get("message_id")]
+            state["next_best_action"] = {"type": name, "reason": metadata.get("decision_reason") or "Model selected a tool using current conversation context", "evidence": evidence}
+        else:
+            state["tool_request"] = None
+            state["last_response"] = message.content or "Model returned no reply. Please try again."
+            state["next_best_action"] = {"type": "respond", "reason": "Model chose a conversational response", "evidence": [current.get("message_id")]}
+        return state
+
+
+def load_env_file(path=".env"):
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value

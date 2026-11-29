@@ -35,17 +35,28 @@ class MarketplaceTools:
     def get_listing_detail(self,listing_id): return self._listing(listing_id).copy()
     def log_event(self,conversation_id,event):
         kind=event.get('type','AGENT_ACTION'); self.storage.event(conversation_id,kind,event); return {'status':'logged'}
-    def record_consent(self,conversation_id,participant,allowed,source_message_id):
+    def record_consent(self,conversation_id,participant,status,source_message_id,listing_id,buyer_id,seller_id):
         if participant not in {'buyer','seller'}: raise ValueError('Unknown participant')
-        status='granted' if allowed else 'refused'
-        self.storage.conn.execute('''INSERT INTO consents VALUES(?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(conversation_id,participant) DO UPDATE SET status=excluded.status,source_message_id=excluded.source_message_id,updated_at=CURRENT_TIMESTAMP''',(conversation_id,participant,status,source_message_id))
-        self.storage.event(conversation_id,'CONSENT',{'participant':participant,'status':status,'source_message_id':source_message_id})
-    def consent_state(self,conversation_id):
-        return {r['participant']:{'status':r['status'],'source_message_id':r['source_message_id']} for r in self.storage.conn.execute('SELECT participant,status,source_message_id FROM consents WHERE conversation_id=?',(conversation_id,))}
+        if isinstance(status,bool): status='granted' if status else 'refused'
+        if status not in {'granted','refused','pending','unclear','conditional'}: raise ValueError('Unknown consent status')
+        if not all((listing_id,buyer_id,seller_id)): raise ValueError('Consent must be scoped to a buyer/seller/listing context')
+        self.storage.conn.execute('''INSERT INTO consents(conversation_id,participant,status,source_message_id,listing_id,buyer_id,seller_id)
+            VALUES(?,?,?,?,?,?,?) ON CONFLICT(conversation_id,participant,listing_id,buyer_id,seller_id)
+            DO UPDATE SET status=excluded.status,source_message_id=excluded.source_message_id,updated_at=CURRENT_TIMESTAMP''',
+            (conversation_id,participant,status,source_message_id,listing_id,buyer_id,seller_id))
+        self.storage.event(conversation_id,'CONSENT',{'participant':participant,'status':status,'source_message_id':source_message_id,'listing_id':listing_id,'buyer_id':buyer_id,'seller_id':seller_id})
+    def consent_state(self,conversation_id,listing_id=None,buyer_id=None,seller_id=None):
+        if not all((listing_id,buyer_id,seller_id)): return {}
+        return {r['participant']:{'status':r['status'],'source_message_id':r['source_message_id'],'listing_id':r['listing_id'],'buyer_id':r['buyer_id'],'seller_id':r['seller_id']} for r in self.storage.conn.execute(
+            'SELECT participant,status,source_message_id,listing_id,buyer_id,seller_id FROM consents WHERE conversation_id=? AND listing_id=? AND buyer_id=? AND seller_id=?',
+            (conversation_id,listing_id,buyer_id,seller_id))}
+    def bridge(self,channel_id):
+        row=self.storage.conn.execute('SELECT * FROM bridges WHERE channel_id=?',(channel_id,)).fetchone()
+        return dict(row) if row else None
     def create_chat_bridge(self,buyer_id,seller_id,listing_id,conversation_id):
         item=self._listing(listing_id)
         if item['seller_id']!=seller_id: raise ValueError('Seller does not match listing')
-        consent=self.consent_state(conversation_id)
+        consent=self.consent_state(conversation_id,listing_id,buyer_id,seller_id)
         if consent.get('buyer',{}).get('status')!='granted': raise ValueError('Missing buyer consent')
         if consent.get('seller',{}).get('status')!='granted': raise ValueError('Missing seller consent')
         key=hashlib.sha256(f'{conversation_id}:{buyer_id}:{seller_id}:{listing_id}'.encode()).hexdigest()
@@ -90,10 +101,12 @@ class MarketplaceTools:
         return dict(row) if row else None
     def confirm_proposal(self,conversation_id,participant,proposal=None,source_message_id=''):
         if participant not in {'buyer','seller'}: raise ValueError('Unknown participant')
-        consents=self.consent_state(conversation_id)
-        if any(consents.get(p,{}).get('status')!='granted' for p in ('buyer','seller')): raise ValueError('Both participants must retain channel consent')
         current=self.current_proposal(conversation_id)
         if not current: raise ValueError('No pending viewing proposal')
+        bridge=self.storage.conn.execute('SELECT * FROM bridges WHERE conversation_id=? AND listing_id=? ORDER BY rowid DESC LIMIT 1',(conversation_id,current['listing_id'])).fetchone()
+        if not bridge: raise ValueError('Current listing has no shared channel')
+        consents=self.consent_state(conversation_id,current['listing_id'],bridge['buyer_id'],bridge['seller_id'])
+        if any(consents.get(p,{}).get('status')!='granted' for p in ('buyer','seller')): raise ValueError('Both participants must retain channel consent')
         if proposal is not None:
             expected={'listing_id':current['listing_id'],'time':current['time'],'place':current['place']}
             if any(proposal.get(k)!=v for k,v in expected.items()): raise ValueError('Confirmation does not match current proposal')
@@ -103,6 +116,12 @@ class MarketplaceTools:
             self.storage.conn.execute("UPDATE proposals SET status='confirmed' WHERE conversation_id=?",(conversation_id,))
         self.storage.event(conversation_id,'CONFIRMATION',{'participant':participant,'proposal_id':current['proposal_id'],'source_message_id':source_message_id})
         return self.current_proposal(conversation_id)
+    def clear_confirmation(self,conversation_id,participant,proposal_id,status,source_message_id):
+        self.storage.conn.execute('DELETE FROM confirmations WHERE conversation_id=? AND participant=? AND proposal_id=?',(conversation_id,participant,proposal_id))
+        current=self.current_proposal(conversation_id)
+        if current and current['proposal_id']==proposal_id and current['status']=='confirmed':
+            self.storage.conn.execute("UPDATE proposals SET status='pending' WHERE conversation_id=?",(conversation_id,))
+        self.storage.event(conversation_id,'CONFIRMATION_RESPONSE',{'participant':participant,'proposal_id':proposal_id,'status':status,'source_message_id':source_message_id})
     def create_handoff(self,conversation_id,listing_id,reason,evidence,source_message_id=None):
         row=self.storage.conn.execute("SELECT id FROM handoffs WHERE conversation_id=? AND listing_id IS ? AND reason=? AND status='pending'",(conversation_id,listing_id,reason)).fetchone()
         if row:
@@ -122,7 +141,7 @@ class MarketplaceTools:
         return {'handoff_id':handoff_id,'resolution':resolution,'status':'resolved'}
     def invalidate_proposal(self,conversation_id,reason):
         current=self.current_proposal(conversation_id)
-        if not current:return
+        if not current or current['status']=='booked':return
         self.storage.conn.execute("UPDATE proposals SET status='invalidated' WHERE conversation_id=?",(conversation_id,))
         self.storage.conn.execute('DELETE FROM confirmations WHERE conversation_id=?',(conversation_id,))
         self.storage.event(conversation_id,'PROPOSAL_INVALIDATED',{'proposal_id':current['proposal_id'],'reason':reason})
@@ -136,7 +155,7 @@ class MarketplaceTools:
         key=hashlib.sha256(f'{channel_id}:{listing_id}:{parsed.isoformat()}:{place.casefold()}'.encode()).hexdigest()
         existing=self.storage.conn.execute('SELECT booking_id FROM bookings WHERE idem_key=?',(key,)).fetchone()
         if existing: return {'booking_id':existing['booking_id'],'status':'existing'}
-        consents=self.consent_state(conversation_id)
+        consents=self.consent_state(conversation_id,listing_id,bridge['buyer_id'],bridge['seller_id'])
         if any(consents.get(p,{}).get('status')!='granted' for p in ('buyer','seller')): raise ValueError('Both participants must retain channel consent')
         current=self.current_proposal(conversation_id)
         if not current or current['listing_id']!=listing_id or current['time']!=parsed.isoformat() or current['place']!=place: raise ValueError('Booking does not match current proposal')

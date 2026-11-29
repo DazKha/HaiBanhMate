@@ -4,7 +4,10 @@ class FakeClient:
     def __init__(self, answer): self.answer=answer; self.kwargs=None
     class Chat:
         def __init__(self, outer): self.outer=outer; self.completions=self
-        def create(self, **kwargs): self.outer.kwargs=kwargs; return self.outer.answer
+        def create(self, **kwargs):
+            self.outer.kwargs=kwargs
+            if isinstance(self.outer.answer,list): return self.outer.answer.pop(0)
+            return self.outer.answer
     @property
     def chat(self): return self.Chat(self)
 
@@ -37,7 +40,9 @@ def test_model_text_response_becomes_user_facing_reply():
 def test_runtime_does_not_store_raw_provider_error_text(tmp_path):
     from marketplace.graph import Runtime
     from marketplace.storage import Storage
+    from tests.doubles import empty_semantic_update
     class Broken:
+        def extract(self, _context): return empty_semantic_update()
         def __call__(self, state): raise RuntimeError('provider echoed secret-token-123')
     runtime=Runtime(Storage(str(tmp_path/'safe.db')),model=Broken())
     result=runtime.invoke({'conversation_id':'safe','message_id':'m','sender':'buyer','text':'hello'})
@@ -45,22 +50,73 @@ def test_runtime_does_not_store_raw_provider_error_text(tmp_path):
     assert 'secret-token-123' not in str(result)
 
 
-def test_followup_after_tool_result_cannot_request_another_tool():
+def test_followup_after_tool_result_can_choose_another_tool():
     msg=Obj(content='Encontré opciones dentro ngân sách.',tool_calls=None)
     client=FakeClient(Obj(choices=[Obj(message=msg)]))
     agent=DeepSeekAgent('unit-model','not-a-real-secret',client=client)
     state={'input':{'text':'Tìm xe','sender':'buyer'},'constraints':{},'facts':{},'risks':[],'tool_result':{'tool':'search_listings','result':[]}}
     result=agent(state)
-    assert client.kwargs['tool_choice']=='none'
+    assert client.kwargs['tool_choice']=='auto'
     assert result['last_response']=='Encontré opciones dentro ngân sách.'
 
 
-def test_textual_deepseek_tool_marker_is_normalized_to_schema():
+def test_semantic_extraction_uses_provider_json_mode_and_validates_schema():
+    import json
+    from tests.doubles import empty_semantic_update
+    from marketplace.deepseek import DeepSeekAgent
+    answer=json.dumps(empty_semantic_update())
+    client=FakeClient(Obj(choices=[Obj(message=Obj(content=answer,tool_calls=None))]))
+    agent=DeepSeekAgent('unit-model','not-a-real-secret',client=client)
+    result=agent.extract({'actor':'buyer','current_message':{'text':'Mình nâng ngân sách lên 28 triệu'}})
+    assert result.intents == []
+    assert client.kwargs['response_format']=={'type':'json_object'}
+    assert agent.metrics['calls']==1
+
+
+def test_semantic_extraction_retries_once_for_missing_schema_fields():
+    import json
+    from tests.doubles import empty_semantic_update
+    from marketplace.deepseek import DeepSeekAgent
+    invalid=Obj(choices=[Obj(message=Obj(content='{"intents":[]}',tool_calls=None))])
+    valid=Obj(choices=[Obj(message=Obj(content=json.dumps(empty_semantic_update()),tool_calls=None))])
+    agent=DeepSeekAgent('unit-model','not-a-real-secret',client=FakeClient([invalid,valid]))
+    result=agent.extract({'actor':'buyer'})
+    assert result.intents==[]
+    assert agent.metrics['calls']==2
+
+
+def test_summary_compaction_uses_json_output_and_accumulates_context():
+    from marketplace.deepseek import DeepSeekAgent
+    answer=Obj(choices=[Obj(message=Obj(content='{"summary":"old choice; new open question"}',tool_calls=None))])
+    client=FakeClient(answer)
+    agent=DeepSeekAgent('unit-model','not-a-real-secret',client=client)
+    summary=agent.compact_summary('old choice',[{'sender':'buyer','text':'new open question'}],{'risks':[]})
+    assert summary=='old choice; new open question'
+    assert client.kwargs['response_format']=={'type':'json_object'}
+
+
+def test_tool_result_followup_can_issue_valid_second_provider_tool_call():
+    fn=Obj(name='get_listing_detail',arguments='{"listing_id":"LEAD19"}')
+    call=Obj(function=fn,id='call-2')
+    msg=Obj(content=None,tool_calls=[call])
+    client=FakeClient(Obj(choices=[Obj(message=msg)]))
+    agent=DeepSeekAgent('unit-model','not-a-real-secret',client=client)
+    state={'input':{'text':'Mình chọn chiếc này','sender':'buyer','message_id':'m2'},'constraints':{},'facts':{},'risks':[],
+           'recent_messages':[], 'tool_result':{'tool':'search_listings','result':[{'listing_id':'LEAD19'}]},
+           'model_tool_call':{'id':'call-1','name':'search_listings','arguments':{'brand':['Honda']}}, 'tool_rounds':1}
+    result=agent(state)
+    assert result['tool_request']['name']=='get_listing_detail'
+    assert client.kwargs['tool_choice']=='auto'
+    assert client.kwargs['messages'][-2]['role']=='assistant'
+    assert client.kwargs['messages'][-1]['tool_call_id']=='call-1'
+
+
+def test_textual_tool_marker_is_not_treated_as_provider_tool_call():
     msg=Obj(content='<tool_call>search_listings{"brands":["Honda"],"max_price_vnd":26000000,"location":"Hồ Chí Minh"}</tool_call>',tool_calls=None)
     agent=DeepSeekAgent('unit-model','not-a-real-secret',client=FakeClient(Obj(choices=[Obj(message=msg)])))
-    result=agent({'input':{'text':'tìm xe','sender':'buyer'},'constraints':{'buyer_budget_vnd':26000000},'facts':{},'risks':[]})
-    assert result['tool_request']['name']=='search_listings'
-    assert result['tool_request']['args']=={'brand':['Honda'],'price_range':[0,26000000],'location':'Hồ Chí Minh'}
+    result=agent({'input':{'text':'tìm xe','sender':'buyer','message_id':'m'},'constraints':{'buyer_budget_vnd':26000000},'facts':{},'risks':[],'recent_messages':[]})
+    assert result['tool_request'] is None
+    assert result['last_response'].startswith('<tool_call>')
 
 
 def test_followup_uses_paired_provider_tool_call_and_result_messages():

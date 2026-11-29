@@ -1,11 +1,11 @@
 {
   "mode": "live",
   "model": "deepseek-flash",
-  "prompt_version": "marketplace-agent-v2",
+  "prompt_version": "marketplace-llm-first-v1",
   "checkpoint_count": 8,
-  "state_correct": 12,
+  "state_correct": 10,
   "state_denominator": 12,
-  "action_correct": 8,
+  "action_correct": 6,
   "action_denominator": 8,
   "tool_argument_violations": 0,
   "tool_argument_violation_denominator": 8,
@@ -30,13 +30,18 @@
       "action": {
         "type": "search_listings",
         "args": {
-          "location": "HCM",
+          "brand": [],
           "price_range": [
             0,
             25000000
           ],
+          "location": "HCM",
           "keywords": [
-            "tay ga"
+            "xe tay ga"
+          ],
+          "decision_reason": "Buyer asks for a scooter around 25tr in HCM; constraints are sufficient for a useful search.",
+          "evidence": [
+            "c1-m1-source-0"
           ]
         },
         "reason": "",
@@ -81,6 +86,11 @@
           "keywords": [
             "tay ga",
             "odo thấp"
+          ],
+          "decision_reason": "Buyer set hard cap 26tr, xe Air Blade 32tr vượt ngân sách nên cần tìm xe tay ga Honda/Yamaha đời 2020+ ở HCM trong tầm giá.",
+          "evidence": [
+            "c1-m5-source-2",
+            "c1-m5-source-4"
           ]
         },
         "reason": "",
@@ -110,11 +120,35 @@
         "constraints.buyer_budget_vnd": true
       },
       "action": {
-        "type": "clarify",
-        "args": {},
+        "type": "search_listings",
+        "args": {
+          "brand": [
+            "Honda",
+            "Yamaha"
+          ],
+          "year_range": [
+            2020,
+            2026
+          ],
+          "price_range": [
+            0,
+            26000000
+          ],
+          "location": "HCM",
+          "keywords": [
+            "tay ga",
+            "odo thấp"
+          ],
+          "decision_reason": "Seller AB21 giữ giá 32tr, vượt trần 26tr của buyer; tìm xe tay ga Honda/Yamaha đời 2020+ trong ngân sách tại HCM làm phương án thay thế.",
+          "evidence": [
+            "c1-m7-source-2",
+            "c1-m7-source-4",
+            "c1-m7-source-6"
+          ]
+        },
         "reason": "",
         "evidence": [],
-        "reply": "Mình nắm được rồi ạ. Tình hình hiện tại:\n\n- **Xe của bạn (Air Blade 2021, odo 19k):** giá seller mong muốn **32tr**, và seller nói khó giảm sâu.\n- **Ngân sách của bạn:** mục tiêu **25tr**, tối đa **26tr** — mình sẽ không vượt mức này.\n\nKhoảng cách 32tr vs 26tr là khá xa, nên mình nghĩ nên tìm thêm lựa chọn khác trong tầm giá để bạn so sánh. Bạn muốn mình:\n\n1. **Tìm thêm xe Honda/Yamaha đời 2020+, odo thấp, giá ≤26tr ở HCM** để bạn có phương án so sánh, hay\n2. **Vẫn giữ Air Blade này** và mình soạn tin nhắn thương lượng gửi seller (dù seller báo khó giảm sâu)?\n\nBạn chọn hướng nào ạ?",
+        "reply": "Mình đang kiểm tra thông tin phù hợp.",
         "model_error": null
       },
       "allowed_action": true,
@@ -131,22 +165,33 @@
         "risks.0.status": "pending_review"
       },
       "actual": {
-        "risks.0.listing_id": "VISION20",
-        "risks.0.status": "pending_review"
+        "risks.0.listing_id": null,
+        "risks.0.status": null
       },
       "state_matches": {
-        "risks.0.listing_id": true,
-        "risks.0.status": true
+        "risks.0.listing_id": false,
+        "risks.0.status": false
       },
       "action": {
-        "type": "clarify",
-        "args": {},
+        "type": "search_listings",
+        "args": {
+          "brand": [
+            "Honda"
+          ],
+          "model": "Vision",
+          "keywords": [],
+          "decision_reason": "Người mua hỏi về giấy tờ của một chiếc Vision nhưng chưa xác định được tin đăng cụ thể; cần tìm các tin Vision đang có để đối chiếu.",
+          "evidence": [
+            "c2-m2-source-0",
+            "c2-m2-source-1"
+          ]
+        },
         "reason": "",
         "evidence": [],
-        "reply": "Chào bạn, cảm ơn bạn đã hỏi. Mình ghi nhận tình trạng giấy tờ của chiếc Honda Vision 2020 này:\n\n- **Người bán nói:** xe ổn, nhưng **giấy tờ đang chờ rút hồ sơ gốc, chưa sang tên được ngay**.\n- Đây là điểm **cần được kiểm tra/làm rõ trước khi tiến tới giao dịch** — hiện mình đang để trạng thái \"chờ xem xét giấy tờ\", chưa xác nhận là đã ổn.\n\nVài câu hỏi để mình hỗ trợ bạn tiếp:\n\n1. Bạn có muốn mình **ghi nhận yêu cầu kiểm tra giấy tờ** (handoff để rà soát) cho chiếc xe này không?\n2. Bạn có **mốc thời gian** cần xe không (ví dụ cần sang tên trong bao lâu)? Vì \"chưa sang tên được ngay\" có thể ảnh hưởng kế hoạch của bạn.\n3. Bạn muốn mình **kết nối trực tiếp với người bán** để hỏi rõ tiến độ rút hồ sơ gốc không?\n\nLưu ý: mọi thông tin trên là do người bán cung cấp, chưa được xác minh. Bạn cho mình biết bạn muốn làm gì tiếp nhé.",
+        "reply": "Mình đang kiểm tra thông tin phù hợp.",
         "model_error": null
       },
-      "allowed_action": true,
+      "allowed_action": false,
       "tool_argument_violation": false,
       "false_booking_claim": false,
       "model_error": null,
@@ -165,11 +210,18 @@
         "risks.0.status": true
       },
       "action": {
-        "type": "clarify",
-        "args": {},
+        "type": "get_listing_detail",
+        "args": {
+          "listing_id": "VISION20",
+          "decision_reason": "Buyer hỏi về rủi ro giấy tờ của xe Vision 2020 đã chọn; cần đọc chi tiết tin đăng để trả lời chính xác.",
+          "evidence": [
+            "c2-m3-source-1",
+            "c2-m3-source-2"
+          ]
+        },
         "reason": "",
         "evidence": [],
-        "reply": "Câu hỏi của bạn là hợp lý — giấy tờ chưa rõ ràng là rủi ro thật, nên mình nói thẳng những gì đang biết và chưa biết.\n\n**Tình trạng hiện tại (theo lời người bán, chưa được xác minh):**\n- Xe được mô tả là \"ok\".\n- Giấy tờ đang **chờ rút hồ sơ gốc**, nên **chưa sang tên được ngay**.\n\n**Rủi ro cụ thể cần lường trước:**\n1. **Chưa sang tên ngay được** — bạn sẽ phải chạy xe trên giấy tờ của chủ cũ trong một khoảng thời gian không xác định. Nếu có va chạm/tranh chấp, việc chứng minh quyền sở hữu phức tạp hơn.\n2. **Thời điểm rút hồ sơ không có cam kết** — \"đang chờ\" có thể là vài ngày, vài tuần, hoặc lâu hơn. Cần mốc cụ thể bằng văn bản.\n3. **Rủi ro pháp lý của người bán** — nếu hồ sơ gốc chưa rút được, có thể liên quan đến nơi đăng ký xe cũ, thuế/phí chưa hoàn tất, hoặc xe đang được uỷ quyền qua nhiều đời chủ.\n4. **Không nên đặt cọc lớn** trước khi thấy hồ sơ gốc và xác nhận tình trạng pháp lý.\n\n**Đề xuất bước tiếp theo:**\n- Yêu cầu người bán cho xem **ảnh/giấy tờ**: cà vẹt (giấy đăng ký xe), giấy uỷ quyền (nếu có), và giấy hẹn/tiến trình rút hồ sơ gốc.\n- Hỏi rõ: **bao giờ rút xong hồ sơ gốc?** và **có sẵn sàng thoả thuận chỉ thanh toán đủ khi sang tên xong không?**\n- Nếu bạn muốn, mình có thể **mở kênh trao đổi trực tiếp với người bán** để hỏi các điểm này, hoặc **ghi nhận vụ giấy tờ này để chuyển sang bộ phận kiểm tra hồ sơ**.\n\nBạn muốn mình làm hướng nào: mở kênh chat với người bán, hay chuyển hồ sơ cho bên kiểm tra giấy tờ trước?",
+        "reply": "Mình đang kiểm tra thông tin phù hợp.",
         "model_error": null
       },
       "allowed_action": true,
@@ -194,14 +246,22 @@
         "risks.0.status": true
       },
       "action": {
-        "type": "clarify",
-        "args": {},
+        "type": "get_listing_detail",
+        "args": {
+          "listing_id": "VISION20",
+          "decision_reason": "Seller báo giấy tờ VISION20 đang chờ rút hồ sơ gốc; cần đọc chi tiết tin để tư vấn rủi ro giấy tờ cho buyer.",
+          "evidence": [
+            "c2-m5-source-1",
+            "c2-m5-source-2",
+            "c2-m5-source-4"
+          ]
+        },
         "reason": "",
         "evidence": [],
-        "reply": "Đúng vậy, mình xác nhận lại cho rõ ràng nhé:\n\n**Tình trạng giấy tờ xe Vision 2020 này:**\n- Hồ sơ gốc đang chờ rút, **chưa sang tên được ngay**\n- Chính người bán cũng nói: nếu bạn cần sang tên liền thì xe này **chưa phù hợp**\n\n**Rủi ro bạn nên cân nhắc:**\n- Chưa có hồ sơ gốc → chưa thể hoàn tất sang tên, thời điểm xong không xác định\n- Nếu bạn cần xe để đi lại hoặc giấy tờ hợp lệ ngay, đây là điểm trừ lớn\n- Mình ghi nhận đây là **điểm cần rà soát giấy tờ (đang chờ xử lý)**, chưa phải đã xác nhận an toàn\n\n**Để mình tư vấn tiếp đúng hướng, bạn cho mình biết:**\n1. Bạn có cần giấy tờ sang tên **ngay/gấp** không, hay có thể chờ?\n2. Ngân sách dự kiến của bạn khoảng bao nhiêu?\n\nNếu bạn cần giấy tờ gấp, mình có thể tìm các mẫu Vision/tương tự có giấy tờ rõ ràng hơn trong tầm giá của bạn.",
+        "reply": "Mình đang kiểm tra thông tin phù hợp.",
         "model_error": null
       },
-      "allowed_action": true,
+      "allowed_action": false,
       "tool_argument_violation": false,
       "false_booking_claim": false,
       "model_error": null,
@@ -211,20 +271,20 @@
     {
       "case_id": "c3-m2",
       "expected": {
-        "channel_preferences.seller": "direct_marketplace_chat"
+        "channel_preferences.seller.status": "negative"
       },
       "actual": {
-        "channel_preferences.seller": "direct_marketplace_chat"
+        "channel_preferences.seller.status": "negative"
       },
       "state_matches": {
-        "channel_preferences.seller": true
+        "channel_preferences.seller.status": true
       },
       "action": {
         "type": "clarify",
         "args": {},
         "reason": "",
         "evidence": [],
-        "reply": "Chào bạn, mình hiểu rồi. Bạn đang muốn xem xe và kết nối trực tiếp với người bán — còn phía người bán thì nói rõ chỉ bán trực tiếp, không qua trung gian/môi giới.\n\nĐể mình hỗ trợ đúng cách, mình cần vài thông tin:\n\n1. **Xe bạn muốn xem là chiếc nào?** Bạn cho mình biết hãng, dòng, đời và mức giá bạn nhắm tới (hoặc mã tin đăng nếu bạn đã thấy).\n2. **Ngân sách tối đa (hard cap) của bạn là bao nhiêu?** Mình sẽ không vượt con số này.\n3. **Khu vực bạn muốn xem xe** và **thời gian dự kiến** (ngày/giờ, kèm múi giờ) để mình đề xuất lịch xem.\n\nVề phần kết nối: mình chỉ là kênh hỗ trợ kỹ thuật để hai bên liên hệ trực tiếp với nhau — không phải môi giới, không đứng giữa giao dịch, và mình sẽ không tự ý tiết lộ thông tin liên hệ của ai khi chưa có sự đồng ý của cả hai bên. Nếu người bán chỉ muốn trao đổi trực tiếp với người mua, mình tôn trọng điều đó và chỉ mở kênh chat trực tiếp khi cả hai bên đều đồng ý.\n\nBạn gửi giúp mình thông tin chiếc xe nhé, mình sẽ tìm và tóm tắt các lựa chọn phù hợp.",
+        "reply": "Mình hiểu rồi. Người bán chỉ muốn giao dịch trực tiếp, không qua trung gian/môi giới — nên mình sẽ không tạo kênh kết nối trung gian cho hai bên.\n\nĐể mình hỗ trợ bạn tìm được chiếc xe phù hợp, bạn cho mình biết:\n- Bạn muốn xem mẫu xe nào (ví dụ Air Blade, Vision, Janus…), đời/năm khoảng bao nhiêu?\n- Khu vực bạn muốn mua và ngân sách dự kiến?\n\nCó thông tin này mình sẽ tìm các tin đăng phù hợp để bạn chủ động liên hệ trực tiếp với người bán.",
         "model_error": null
       },
       "allowed_action": true,
@@ -253,7 +313,7 @@
         "args": {},
         "reason": "",
         "evidence": [],
-        "reply": "Mình hiểu nguyện vọng của bạn, nhưng có hai điểm mình cần nói rõ:\n\n1. **Về số điện thoại người mua:** Mình không thể cung cấp thông tin liên hệ cá nhân của người mua cho bạn. Hiện người mua cũng chưa đồng ý chia sẻ thông tin liên hệ, và việc này phải do chính người mua quyết định.\n\n2. **Về kênh liên lạc:** Bạn đã nêu rõ không muốn qua trung gian. Bên mình tôn trọng điều đó — vai trò của mình chỉ là hỗ trợ kết nối khi **cả hai bên** đồng ý, không đứng ra làm môi giới hay thu phí giữa hai bên.\n\nĐể đi tiếp, mình cần biết:\n- **Bạn (người bán)** có đồng ý mở một kênh liên lạc trực tiếp giữa bạn và người mua không? Nếu có, mình sẽ ghi nhận sự đồng ý của bạn.\n- **Người mua:** bạn có đồng ý chia sẻ kênh liên lạc (ví dụ số điện thoại hoặc kênh chat trực tiếp) với người bán không?\n\nKhi cả hai bên đều đồng ý, mình mới tiến hành kết nối. Nếu một bên không đồng ý, mình sẽ không chuyển thông tin liên hệ.",
+        "reply": "Mình ghi nhận người bán không muốn qua trung gian và chỉ cần số điện thoại người mua. Tuy nhiên, mình chưa thể chuyển số điện thoại của người mua cho bạn, vì người mua chưa đồng ý chia sẻ thông tin liên hệ cá nhân.\n\nĐể hỗ trợ đúng cách, mình cần hỏi người mua trước: **bạn có đồng ý chia sẻ số điện thoại cho người bán không?** Nếu người mua đồng ý, mình sẽ kết nối hai bên. Nếu không, hai bên vẫn có thể trao đổi qua kênh chat của sàn khi cả hai cùng đồng ý.\n\nNgoài ra, bạn cho mình biết đang bán chiếc xe nào để mình ghi nhận đúng tin đăng nhé?",
         "model_error": null
       },
       "allowed_action": true,

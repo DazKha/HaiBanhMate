@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import TypedDict
+from typing import Any, Literal, TypedDict
 from pydantic import BaseModel, Field, ConfigDict
 
 class MessageInput(BaseModel):
@@ -31,6 +31,92 @@ class BridgeArgs(BaseModel): listing_id:str
 class BookingArgs(BaseModel): listing_id:str; time:str; place:str
 class EventArgs(BaseModel): event_type:str; reason:str; listing_id:str|None=None; evidence:list[str]=Field(default_factory=list)
 
+class StrictModel(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+
+class ConstraintUpdate(StrictModel):
+    field:Literal['buyer_budget_target_vnd','buyer_budget_hard_cap_vnd','brands','min_year','location','max_odo_km']
+    operation:Literal['set','remove']
+    value:Any=None
+    source_message_id:str
+    evidence_text:str
+    object_scope:Literal['buyer_search_constraints']='buyer_search_constraints'
+
+class PriceMention(StrictModel):
+    kind:Literal['budget_target','hard_cap','seller_ask','listing_price','unknown']
+    amount_vnd:int|None=None
+    listing_id:str|None=None
+    model_signal:str|None=None
+    year_signal:int|None=None
+    source_message_id:str
+    evidence_text:str
+
+class ListingReference(StrictModel):
+    kind:Literal['none','explicit_id','model_year','model','ordinal','rejected','ambiguous']='none'
+    listing_id:str|None=None
+    model_signal:str|None=None
+    year_signal:int|None=None
+    ordinal:int|None=None
+    source_message_id:str|None=None
+    evidence_text:str=''
+
+class ScopedSignal(StrictModel):
+    status:Literal['unchanged','affirmative','negative','deferred','conditional','unclear']='unchanged'
+    object_scope:Literal['marketplace_chat','viewing_proposal','intermediary','personal_contact']
+    proposal_id:str|None=None
+    condition:str|None=None
+    source_message_id:str|None=None
+    evidence_text:str=''
+
+class ProposalChange(StrictModel):
+    time:str|None=None
+    place:str|None=None
+    status:Literal['unchanged','affirmative','negative','conditional','unclear']='conditional'
+    source_message_id:str
+    evidence_text:str
+
+class RiskUpdate(StrictModel):
+    kind:Literal['paperwork_review','availability','other']
+    status:Literal['reported','unclear','resolved']='reported'
+    paperwork_status:Literal['pending','ready','unknown']|None=None
+    listing_id:str|None=None
+    model_signal:str|None=None
+    year_signal:int|None=None
+    source_message_id:str
+    evidence_text:str
+
+class Uncertainty(StrictModel):
+    question:str
+    object_scope:str
+    source_message_id:str|None=None
+    evidence_text:str=''
+
+class VerificationRequest(StrictModel):
+    topic:Literal['availability','paperwork','price','condition','ownership','other']
+    listing_id:str|None=None
+    model_signal:str|None=None
+    year_signal:int|None=None
+    source_message_id:str
+    evidence_text:str
+
+class SemanticUpdate(StrictModel):
+    """LLM-proposed interpretation; every durable change is validated by Runtime."""
+    intents:list[Literal['search_listings','select_listing','listing_detail','connect','viewing','price','change_budget','paperwork','pause','other']]
+    constraint_updates:list[ConstraintUpdate]
+    price_mentions:list[PriceMention]
+    listing_reference:ListingReference
+    channel_consent:ScopedSignal
+    viewing_confirmation:ScopedSignal
+    intermediary_preference:ScopedSignal
+    personal_contact:ScopedSignal
+    proposal_change:ProposalChange|None
+    risk_updates:list[RiskUpdate]
+    verification_requests:list[VerificationRequest]
+    uncertainties:list[Uncertainty]
+
+class RollingSummary(StrictModel):
+    summary:str
+
 class LeadState(TypedDict,total=False):
     conversation_id:str; participants:dict; lead_stage:str; constraints:dict; active_listing:dict|None
     open_questions:list[str]; risks:list[dict]; channel_consents:dict; channel_preferences:dict
@@ -38,8 +124,15 @@ class LeadState(TypedDict,total=False):
     summary:str; recent_messages:list[dict]; facts:dict; last_response:str; events:list[dict]
     input:dict; tool_request:dict|None; search_results:list[dict]; turn:int; state_version:int
     model_error:str|None; tool_result:dict|None; model_tool_call_id:str|None; tool_rounds:int
-    last_search_results:list[dict]; channel_id:str; booking_id:str; last_action:dict; last_audience:str
+    last_search_results:list[dict]; channel_id:str|None; booking_id:str|None; last_action:dict; last_audience:str
     model_tool_call:dict|None
+    channel_context:dict; previous_channels:list[dict]; historical_bookings:list[dict]
+    channel_consent_response:dict|None; confirmation_response:dict|None
+    proposal_updated_this_turn:bool; stale_channel_message:bool; booking_listing_id:str|None
+    semantic_update:dict; semantic_status:str; semantic_error:str|None
+    model_status:str; model_usage:dict; last_search_presented:list[dict]
+    next_best_action:dict|None
+    listing_selection:dict; summary_status:str; summary_error:str; verification_requests:list[dict]
 
 TOOL_MODELS={
  'search_listings':SearchQuery,
@@ -58,6 +151,8 @@ def tool_definitions():
     result=[]
     for name,model in TOOL_MODELS.items():
         schema=model.model_json_schema(); schema.pop('title',None); schema.pop('$defs',None)
+        schema.setdefault('properties',{})['decision_reason']={'type':'string','description':'Short reason this action is the next best action.'}
+        schema['properties']['evidence']={'type':'array','items':{'type':'string'},'description':'Message or state evidence IDs supporting this action.'}
         schema['additionalProperties']=False
         result.append({'type':'function','function':{'name':name,'description':TOOL_DESCRIPTIONS[name],'parameters':schema}})
     return result

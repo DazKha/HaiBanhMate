@@ -11,13 +11,13 @@ st.caption('Buyer/seller demo · Direct chat and appointment records are local s
 if 'runtime' not in st.session_state: st.session_state.runtime=Runtime()
 if 'conversation_id' not in st.session_state: st.session_state.conversation_id='demo-c1'
 runtime=st.session_state.runtime
-if runtime.model: st.sidebar.caption(f"Model: {runtime.model.model}")
-else: st.sidebar.warning('DeepSeek unavailable; using offline policy')
+if runtime.model: st.sidebar.caption(f"Model: {getattr(runtime.model,'model','configured model')}")
+else: st.sidebar.warning("Model unavailable: configure DEEPSEEK_API_KEY to process chat")
 cid=st.sidebar.text_input('Lead / conversation ID',st.session_state.conversation_id)
 st.session_state.conversation_id=cid
 role=st.sidebar.selectbox('Demo participant',['buyer','seller'])
 state=runtime.get_state(cid) or {}
-if state.get('model_error'): st.warning(f"{state['model_error']}; this turn used the offline policy.")
+if state.get('model_error'): st.warning(f"{state['model_error']}; this turn was saved without applying unverified changes.")
 
 for msg in state.get('recent_messages',[]):
     speaker='assistant' if msg.get('sender')=='agent' else ('user' if msg.get('sender') in {'buyer','seller'} else 'assistant')

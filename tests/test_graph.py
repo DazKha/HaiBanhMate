@@ -1,32 +1,33 @@
+from tests.doubles import DeterministicConversationDouble
 from marketplace.graph import Runtime
 from marketplace.storage import Storage
 
 
 def test_graph_persists_budget_and_search_on_same_lead(tmp_path):
     path=str(tmp_path/'lead.db')
-    runtime=Runtime(Storage(path))
+    runtime=Runtime(Storage(path),model=DeterministicConversationDouble())
     result=runtime.invoke({'conversation_id':'lead-a','message_id':'m1','sender':'buyer','text':'Tìm xe Honda tối đa 26tr ở HCM'})
     assert result['constraints']['buyer_budget_vnd']==26_000_000
     assert all(x['price_vnd']<=26_000_000 for x in result['search_results'])
     runtime.close()
-    reopened=Runtime(Storage(path))
+    reopened=Runtime(Storage(path),model=DeterministicConversationDouble())
     assert reopened.get_state('lead-a')['constraints']['buyer_budget_vnd']==26_000_000
 
 
 def test_sold_listing_is_excluded_from_search_and_detail_preserves_availability(tmp_path):
-    runtime=Runtime(Storage(str(tmp_path/'db.sqlite')))
+    runtime=Runtime(Storage(str(tmp_path/'db.sqlite')),model=DeterministicConversationDouble())
     assert 'SOLDAB' not in {x['listing_id'] for x in runtime.tools.search_listings({})}
     assert runtime.tools.get_listing_detail('SOLDAB')['available'] is False
 
 
 def test_checkpoint_is_authoritative_and_assistant_turn_is_persisted(tmp_path):
     path=str(tmp_path/'checkpoint.db')
-    rt=Runtime(Storage(path),model=False)
+    rt=Runtime(Storage(path),model=DeterministicConversationDouble())
     result=rt.invoke({'conversation_id':'persist','message_id':'m1','sender':'buyer','text':'Xin chào'})
     assert any(m['sender']=='agent' for m in result['recent_messages'])
     assert rt.get_state('persist')['state_version']==1
     rt.close()
-    reopened=Runtime(Storage(path),model=False)
+    reopened=Runtime(Storage(path),model=DeterministicConversationDouble())
     state=reopened.get_state('persist')
     assert state['recent_messages'][-1]['sender']=='agent'
     assert state['conversation_id']=='persist'
@@ -34,7 +35,7 @@ def test_checkpoint_is_authoritative_and_assistant_turn_is_persisted(tmp_path):
 
 def test_rolling_summary_accumulates_across_multiple_compactions(tmp_path,monkeypatch):
     monkeypatch.setenv('MEMORY_RECENT_WINDOW','4')
-    rt=Runtime(Storage(str(tmp_path/'summary.db')),model=False)
+    rt=Runtime(Storage(str(tmp_path/'summary.db')),model=DeterministicConversationDouble())
     for i in range(8):
         rt.invoke({'conversation_id':'memory','message_id':f'm{i}','sender':'buyer','text':f'Message unique-{i}'})
     state=rt.get_state('memory')
@@ -43,7 +44,7 @@ def test_rolling_summary_accumulates_across_multiple_compactions(tmp_path,monkey
 
 
 def test_search_continues_after_paperwork_handoff_and_clears_stale_action(tmp_path):
-    rt=Runtime(Storage(str(tmp_path/'handoff.db')),model=False)
+    rt=Runtime(Storage(str(tmp_path/'handoff.db')),model=DeterministicConversationDouble())
     rt.invoke({'conversation_id':'c2','message_id':'paper','sender':'seller','text':'Vision 2020 giấy tờ đang chờ rút hồ sơ gốc'})
     state=rt.invoke({'conversation_id':'c2','message_id':'search','sender':'buyer','text':'Ngân sách tối đa 26tr, tìm Honda ở HCM'})
     assert state['tool_result']['tool']=='search_listings'
@@ -52,7 +53,7 @@ def test_search_continues_after_paperwork_handoff_and_clears_stale_action(tmp_pa
 
 
 def test_chat_messages_share_channel_after_bridge_but_prior_history_is_not_retroactive(tmp_path):
-    rt=Runtime(Storage(str(tmp_path/'shared.db')),model=False)
+    rt=Runtime(Storage(str(tmp_path/'shared.db')),model=DeterministicConversationDouble())
     state=rt.invoke({'conversation_id':'c1','message_id':'m','sender':'buyer','text':'Ngân sách 26tr, Honda'})
     assert state['last_audience']=='buyer'
     rt.invoke({'conversation_id':'c1','message_id':'pick','sender':'buyer','text':'Mình chọn chiếc Air Blade 2021'})
@@ -65,7 +66,7 @@ def test_chat_messages_share_channel_after_bridge_but_prior_history_is_not_retro
 
 
 def test_full_happy_path_from_search_to_confirmed_booking(tmp_path):
-    rt=Runtime(Storage(str(tmp_path/'happy.db')),model=False,clock=lambda:__import__('datetime').datetime.fromisoformat('2026-11-01T00:00:00+00:00'))
+    rt=Runtime(Storage(str(tmp_path/'happy.db')),model=DeterministicConversationDouble(),clock=lambda:__import__('datetime').datetime.fromisoformat('2026-11-01T00:00:00+00:00'))
     cid='happy'
     results=rt.invoke({'conversation_id':cid,'message_id':'m1','sender':'buyer','text':'Tìm Honda tối đa 26tr ở HCM'})
     assert results['search_results']
@@ -75,7 +76,7 @@ def test_full_happy_path_from_search_to_confirmed_booking(tmp_path):
     rt.invoke({'conversation_id':cid,'message_id':'m3','sender':'buyer','text':'Mình đồng ý mở chat trực tiếp'})
     connected=rt.invoke({'conversation_id':cid,'message_id':'m4','sender':'seller','text':'Đồng ý chat trực tiếp'})
     assert connected['channel_id'] and connected['lead_stage']=='connected'
-    class BookingModel:
+    class BookingModel(DeterministicConversationDouble):
         def __call__(self,state):
             text=state['input']['text']
             if 'đề xuất lịch' in text.lower():
@@ -87,7 +88,7 @@ def test_full_happy_path_from_search_to_confirmed_booking(tmp_path):
     rt.model=BookingModel()
     proposed=rt.invoke({'conversation_id':cid,'message_id':'m5','sender':'buyer','text':'Đề xuất lịch xem xe thứ bảy lúc 10 giờ ở Quán cà phê A'})
     assert proposed['pending_proposal']['status']=='pending'
-    rt.model=False
+    rt.model=DeterministicConversationDouble()
     halfway=rt.invoke({'conversation_id':cid,'message_id':'m6','sender':'buyer','text':'Mình xác nhận lịch'})
     assert halfway.get('booking_id') is None and halfway['pending_proposal']['status']=='pending'
     booked=rt.invoke({'conversation_id':cid,'message_id':'m7','sender':'seller','text':'Mình xác nhận lịch'})
@@ -97,7 +98,7 @@ def test_full_happy_path_from_search_to_confirmed_booking(tmp_path):
 
 
 def test_tool_failure_keeps_accurate_pending_result(tmp_path):
-    rt=Runtime(Storage(str(tmp_path/'failure.db')),model=False)
+    rt=Runtime(Storage(str(tmp_path/'failure.db')),model=DeterministicConversationDouble())
     rt.tools.get_listing_detail=lambda _listing: (_ for _ in ()).throw(TimeoutError('fixture timeout'))
     result=rt.invoke({'conversation_id':'fail','message_id':'m1','sender':'buyer','text':'Mình chọn Air Blade 2021'})
     assert result['tool_result']['status']=='failed'
@@ -105,7 +106,7 @@ def test_tool_failure_keeps_accurate_pending_result(tmp_path):
 
 
 def test_feedback_records_turn_action_and_state_version(tmp_path):
-    rt=Runtime(Storage(str(tmp_path/'feedback.db')),model=False)
+    rt=Runtime(Storage(str(tmp_path/'feedback.db')),model=DeterministicConversationDouble())
     state=rt.invoke({'conversation_id':'feedback','message_id':'m1','sender':'buyer','text':'Xin chào'})
     record=rt.storage.save_feedback('feedback',state['turn'],state['state_version'],state['last_action'],'wrong','dropped')
     row=rt.storage.conn.execute('select * from feedback where id=?',(record,)).fetchone()
@@ -114,7 +115,7 @@ def test_feedback_records_turn_action_and_state_version(tmp_path):
 
 def test_completed_booking_is_reconciled_if_tool_raises_after_commit(tmp_path):
     from datetime import datetime, timezone
-    rt=Runtime(Storage(str(tmp_path/'reconcile.db')),model=False,clock=lambda:datetime(2026,11,1,tzinfo=timezone.utc))
+    rt=Runtime(Storage(str(tmp_path/'reconcile.db')),model=DeterministicConversationDouble(),clock=lambda:datetime(2026,11,1,tzinfo=timezone.utc))
     cid='reconcile'
     rt.invoke({'conversation_id':cid,'message_id':'m1','sender':'buyer','text':'Mình chọn Air Blade 2021'})
     rt.invoke({'conversation_id':cid,'message_id':'m2','sender':'buyer','text':'Mình đồng ý mở chat trực tiếp'})
@@ -128,20 +129,24 @@ def test_completed_booking_is_reconciled_if_tool_raises_after_commit(tmp_path):
         result=original(*args,**kwargs)
         raise TimeoutError('lost response after commit')
     rt.tools.book_appointment=committed_then_timeout
-    rt.model=lambda s:{**s,'tool_request':{'name':'book_appointment','args':{'listing_id':listing,'time':proposal,'place':place}}}
+    class RetryModel(DeterministicConversationDouble):
+        def __call__(self,state): return {'reply':'Booking retry','action':'book_appointment','args':{'listing_id':listing,'time':proposal,'place':place}}
+    rt.model=RetryModel()
     result=rt.invoke({'conversation_id':cid,'message_id':'m4','sender':'buyer','text':'retry booking'})
     assert result['lead_stage']=='booked' and result['booking_id']
     assert rt.storage.count('bookings')==1
 
 
 def test_successful_model_turn_clears_previous_model_error(tmp_path):
-    rt=Runtime(Storage(str(tmp_path/'model-error.db')),model=False)
-    class Failing:
+    rt=Runtime(Storage(str(tmp_path/'model-error.db')),model=DeterministicConversationDouble())
+    class Failing(DeterministicConversationDouble):
         def __call__(self,state): raise RuntimeError('no raw details')
     rt.model=Failing()
     first=rt.invoke({'conversation_id':'model-error','message_id':'m1','sender':'buyer','text':'hello'})
     assert first['model_error']
-    rt.model=lambda state:{**state,'last_response':'Live response okay','tool_request':None}
+    class Successful(DeterministicConversationDouble):
+        def __call__(self,state): return {'reply':'Live response okay','action':'respond','reason':'successful test response','evidence':[state['input']['message_id']]}
+    rt.model=Successful()
     second=rt.invoke({'conversation_id':'model-error','message_id':'m2','sender':'buyer','text':'hello again'})
     assert second['model_error'] is None
     assert second['last_response']=='Live response okay'
@@ -149,7 +154,7 @@ def test_successful_model_turn_clears_previous_model_error(tmp_path):
 
 def test_switching_active_listing_invalidates_pending_proposal(tmp_path):
     from datetime import datetime, timezone
-    rt=Runtime(Storage(str(tmp_path/'listing-switch.db')),model=False,clock=lambda:datetime(2026,11,1,tzinfo=timezone.utc))
+    rt=Runtime(Storage(str(tmp_path/'listing-switch.db')),model=DeterministicConversationDouble(),clock=lambda:datetime(2026,11,1,tzinfo=timezone.utc))
     cid='switch'
     rt.invoke({'conversation_id':cid,'message_id':'m1','sender':'buyer','text':'Mình chọn Air Blade 2021'})
     rt.invoke({'conversation_id':cid,'message_id':'m2','sender':'buyer','text':'Mình đồng ý mở chat trực tiếp'})
@@ -165,7 +170,7 @@ def test_switching_active_listing_invalidates_pending_proposal(tmp_path):
 
 
 def test_finalize_handles_list_valued_search_results_without_crashing(tmp_path):
-    rt=Runtime(Storage(str(tmp_path/'finalize-list.db')),model=False)
+    rt=Runtime(Storage(str(tmp_path/'finalize-list.db')),model=DeterministicConversationDouble())
     state=rt._initial('list-result')
     state.update({'input':{'conversation_id':'list-result','message_id':'m1','sender':'buyer','timestamp':'2026-11-01T00:00:00+00:00'},'tool_result':{'tool':'search_listings','result':[{'listing_id':'AB21'}]},'last_response':'Found one.'})
     result=rt.finalize(state)

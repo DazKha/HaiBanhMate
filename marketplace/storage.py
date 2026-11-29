@@ -10,7 +10,7 @@ class Storage:
         self.conn.executescript('''
         CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,conversation_id TEXT NOT NULL,event_type TEXT NOT NULL,payload TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
         CREATE INDEX IF NOT EXISTS events_conversation ON events(conversation_id,id);
-        CREATE TABLE IF NOT EXISTS consents(conversation_id TEXT NOT NULL,participant TEXT NOT NULL,status TEXT NOT NULL,source_message_id TEXT NOT NULL,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(conversation_id,participant));
+        CREATE TABLE IF NOT EXISTS consents(conversation_id TEXT NOT NULL,participant TEXT NOT NULL,status TEXT NOT NULL,source_message_id TEXT NOT NULL,listing_id TEXT NOT NULL,buyer_id TEXT NOT NULL,seller_id TEXT NOT NULL,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(conversation_id,participant,listing_id,buyer_id,seller_id));
         CREATE TABLE IF NOT EXISTS bridges(channel_id TEXT PRIMARY KEY,conversation_id TEXT NOT NULL,buyer_id TEXT NOT NULL,seller_id TEXT NOT NULL,listing_id TEXT NOT NULL,idem_key TEXT UNIQUE NOT NULL);
         CREATE TABLE IF NOT EXISTS proposals(conversation_id TEXT PRIMARY KEY,proposal_id TEXT NOT NULL,listing_id TEXT NOT NULL,time TEXT NOT NULL,place TEXT NOT NULL,status TEXT NOT NULL,source_message_id TEXT NOT NULL,updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
         CREATE TABLE IF NOT EXISTS confirmations(conversation_id TEXT NOT NULL,participant TEXT NOT NULL,proposal_id TEXT NOT NULL,source_message_id TEXT NOT NULL,PRIMARY KEY(conversation_id,participant));
@@ -18,6 +18,29 @@ class Storage:
         CREATE TABLE IF NOT EXISTS handoffs(id INTEGER PRIMARY KEY,conversation_id TEXT NOT NULL,listing_id TEXT,reason TEXT NOT NULL,evidence TEXT NOT NULL,source_message_id TEXT,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT DEFAULT CURRENT_TIMESTAMP);
         CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY,conversation_id TEXT NOT NULL,turn INTEGER,state_version INTEGER,action TEXT,correction TEXT,outcome TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
         ''')
+        self._migrate_consent_scope()
+    def _migrate_consent_scope(self):
+        """Scope legacy consent rows to their last known bridge, or archive them unused."""
+        columns=self.conn.execute('PRAGMA table_info(consents)').fetchall()
+        primary_key={row['name'] for row in columns if row['pk']}
+        needed={'listing_id','buyer_id','seller_id'}
+        if not needed.issubset({row['name'] for row in columns}):
+            self.conn.execute('ALTER TABLE consents RENAME TO consents_legacy')
+            self.conn.execute('''CREATE TABLE consents(
+                conversation_id TEXT NOT NULL,participant TEXT NOT NULL,status TEXT NOT NULL,
+                source_message_id TEXT NOT NULL,listing_id TEXT NOT NULL,buyer_id TEXT NOT NULL,
+                seller_id TEXT NOT NULL,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY(conversation_id,participant,listing_id,buyer_id,seller_id))''')
+            columns=[]
+        elif primary_key!={'conversation_id','participant','listing_id','buyer_id','seller_id'}:
+            self.conn.execute('ALTER TABLE consents RENAME TO consents_legacy')
+            self.conn.execute('''CREATE TABLE consents(
+                conversation_id TEXT NOT NULL,participant TEXT NOT NULL,status TEXT NOT NULL,
+                source_message_id TEXT NOT NULL,listing_id TEXT NOT NULL,buyer_id TEXT NOT NULL,
+                seller_id TEXT NOT NULL,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY(conversation_id,participant,listing_id,buyer_id,seller_id))''')
+        # Legacy consent rows have no listing or participant IDs; a bridge alone
+        # cannot prove that the current row still refers to its context.
     def count(self,table):
         if table not in {'events','bridges','bookings','confirmations','consents','proposals','handoffs','feedback'}: raise ValueError('Unsupported table')
         return self.conn.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0]

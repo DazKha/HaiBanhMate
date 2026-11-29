@@ -1,0 +1,644 @@
+{
+  "$defs": {
+    "ConstraintUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "enum": [
+            "buyer_budget_target_vnd",
+            "buyer_budget_hard_cap_vnd",
+            "brands",
+            "min_year",
+            "location",
+            "max_odo_km"
+          ],
+          "title": "Field",
+          "type": "string"
+        },
+        "operation": {
+          "enum": [
+            "set",
+            "remove"
+          ],
+          "title": "Operation",
+          "type": "string"
+        },
+        "value": {
+          "default": null,
+          "title": "Value"
+        },
+        "source_message_id": {
+          "title": "Source Message Id",
+          "type": "string"
+        },
+        "evidence_text": {
+          "title": "Evidence Text",
+          "type": "string"
+        },
+        "object_scope": {
+          "const": "buyer_search_constraints",
+          "default": "buyer_search_constraints",
+          "title": "Object Scope",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "operation",
+        "source_message_id",
+        "evidence_text"
+      ],
+      "title": "ConstraintUpdate",
+      "type": "object"
+    },
+    "ListingReference": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "default": "none",
+          "enum": [
+            "none",
+            "explicit_id",
+            "model_year",
+            "model",
+            "ordinal",
+            "rejected",
+            "ambiguous"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "listing_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Listing Id"
+        },
+        "model_signal": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Signal"
+        },
+        "year_signal": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Year Signal"
+        },
+        "ordinal": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ordinal"
+        },
+        "source_message_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Message Id"
+        },
+        "evidence_text": {
+          "default": "",
+          "title": "Evidence Text",
+          "type": "string"
+        }
+      },
+      "title": "ListingReference",
+      "type": "object"
+    },
+    "PriceMention": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "budget_target",
+            "hard_cap",
+            "seller_ask",
+            "listing_price",
+            "unknown"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "amount_vnd": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount Vnd"
+        },
+        "listing_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Listing Id"
+        },
+        "model_signal": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Signal"
+        },
+        "year_signal": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Year Signal"
+        },
+        "source_message_id": {
+          "title": "Source Message Id",
+          "type": "string"
+        },
+        "evidence_text": {
+          "title": "Evidence Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "source_message_id",
+        "evidence_text"
+      ],
+      "title": "PriceMention",
+      "type": "object"
+    },
+    "ProposalChange": {
+      "additionalProperties": false,
+      "properties": {
+        "time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time"
+        },
+        "place": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Place"
+        },
+        "status": {
+          "default": "conditional",
+          "enum": [
+            "unchanged",
+            "affirmative",
+            "negative",
+            "conditional",
+            "unclear"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "source_message_id": {
+          "title": "Source Message Id",
+          "type": "string"
+        },
+        "evidence_text": {
+          "title": "Evidence Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_message_id",
+        "evidence_text"
+      ],
+      "title": "ProposalChange",
+      "type": "object"
+    },
+    "RiskUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "paperwork_review",
+            "availability",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "status": {
+          "default": "reported",
+          "enum": [
+            "reported",
+            "unclear",
+            "resolved"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "paperwork_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "pending",
+                "ready",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Paperwork Status"
+        },
+        "listing_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Listing Id"
+        },
+        "model_signal": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Signal"
+        },
+        "year_signal": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Year Signal"
+        },
+        "source_message_id": {
+          "title": "Source Message Id",
+          "type": "string"
+        },
+        "evidence_text": {
+          "title": "Evidence Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "source_message_id",
+        "evidence_text"
+      ],
+      "title": "RiskUpdate",
+      "type": "object"
+    },
+    "ScopedSignal": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "default": "unchanged",
+          "enum": [
+            "unchanged",
+            "affirmative",
+            "negative",
+            "deferred",
+            "conditional",
+            "unclear"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "object_scope": {
+          "enum": [
+            "marketplace_chat",
+            "viewing_proposal",
+            "intermediary",
+            "personal_contact"
+          ],
+          "title": "Object Scope",
+          "type": "string"
+        },
+        "proposal_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Proposal Id"
+        },
+        "condition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Condition"
+        },
+        "source_message_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Message Id"
+        },
+        "evidence_text": {
+          "default": "",
+          "title": "Evidence Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "object_scope"
+      ],
+      "title": "ScopedSignal",
+      "type": "object"
+    },
+    "Uncertainty": {
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "title": "Question",
+          "type": "string"
+        },
+        "object_scope": {
+          "title": "Object Scope",
+          "type": "string"
+        },
+        "source_message_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Message Id"
+        },
+        "evidence_text": {
+          "default": "",
+          "title": "Evidence Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question",
+        "object_scope"
+      ],
+      "title": "Uncertainty",
+      "type": "object"
+    },
+    "VerificationRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "enum": [
+            "availability",
+            "paperwork",
+            "price",
+            "condition",
+            "ownership",
+            "other"
+          ],
+          "title": "Topic",
+          "type": "string"
+        },
+        "listing_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Listing Id"
+        },
+        "model_signal": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Signal"
+        },
+        "year_signal": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Year Signal"
+        },
+        "source_message_id": {
+          "title": "Source Message Id",
+          "type": "string"
+        },
+        "evidence_text": {
+          "title": "Evidence Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "topic",
+        "source_message_id",
+        "evidence_text"
+      ],
+      "title": "VerificationRequest",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "LLM-proposed interpretation; every durable change is validated by Runtime.",
+  "properties": {
+    "intents": {
+      "items": {
+        "enum": [
+          "search_listings",
+          "select_listing",
+          "listing_detail",
+          "connect",
+          "viewing",
+          "price",
+          "change_budget",
+          "paperwork",
+          "pause",
+          "other"
+        ],
+        "type": "string"
+      },
+      "title": "Intents",
+      "type": "array"
+    },
+    "constraint_updates": {
+      "items": {
+        "$ref": "#/$defs/ConstraintUpdate"
+      },
+      "title": "Constraint Updates",
+      "type": "array"
+    },
+    "price_mentions": {
+      "items": {
+        "$ref": "#/$defs/PriceMention"
+      },
+      "title": "Price Mentions",
+      "type": "array"
+    },
+    "listing_reference": {
+      "$ref": "#/$defs/ListingReference"
+    },
+    "channel_consent": {
+      "$ref": "#/$defs/ScopedSignal"
+    },
+    "viewing_confirmation": {
+      "$ref": "#/$defs/ScopedSignal"
+    },
+    "intermediary_preference": {
+      "$ref": "#/$defs/ScopedSignal"
+    },
+    "personal_contact": {
+      "$ref": "#/$defs/ScopedSignal"
+    },
+    "proposal_change": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProposalChange"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "risk_updates": {
+      "items": {
+        "$ref": "#/$defs/RiskUpdate"
+      },
+      "title": "Risk Updates",
+      "type": "array"
+    },
+    "verification_requests": {
+      "items": {
+        "$ref": "#/$defs/VerificationRequest"
+      },
+      "title": "Verification Requests",
+      "type": "array"
+    },
+    "uncertainties": {
+      "items": {
+        "$ref": "#/$defs/Uncertainty"
+      },
+      "title": "Uncertainties",
+      "type": "array"
+    }
+  },
+  "required": [
+    "intents",
+    "constraint_updates",
+    "price_mentions",
+    "listing_reference",
+    "channel_consent",
+    "viewing_confirmation",
+    "intermediary_preference",
+    "personal_contact",
+    "proposal_change",
+    "risk_updates",
+    "verification_requests",
+    "uncertainties"
+  ],
+  "title": "SemanticUpdate",
+  "type": "object"
+}

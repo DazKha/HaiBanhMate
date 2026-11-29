@@ -5,10 +5,13 @@ ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT))
 from marketplace.deepseek import load_env_file, PROMPT_VERSION
 from marketplace.graph import Runtime
 from marketplace.storage import Storage
+from tests.doubles import DeterministicConversationDouble
 
 def get_path(obj,path):
     for part in path.split('.'):
-        if isinstance(obj,list): obj=obj[int(part)]
+        if isinstance(obj,list):
+            try: obj=obj[int(part)]
+            except (ValueError,IndexError): return None
         elif isinstance(obj,dict): obj=obj.get(part)
         else: return None
     return obj
@@ -24,7 +27,7 @@ def run(mode='offline'):
     records=[]; state_correct=0; state_total=0; action_correct=0; action_total=0; tool_violations=0; commitment_violations=0; errors=0; model_errors=0
     for case in cases:
         with tempfile.TemporaryDirectory(prefix='marketplace-eval-') as directory:
-            rt=Runtime(Storage(str(Path(directory)/'case.sqlite')),model=False if mode=='offline' else None)
+            rt=Runtime(Storage(str(Path(directory)/'case.sqlite')),model=DeterministicConversationDouble() if mode=='offline' else None)
             try:
                 seq=[x for x in history if x['conversation_id']==case['conversation_id']][:case['through_message']]
                 for i,msg in enumerate(seq): rt.import_historical({**msg,'message_id':f"{case['case_id']}-source-{i}"})
@@ -48,7 +51,7 @@ def run(mode='offline'):
             except Exception as exc:
                 errors+=1; records.append({'case_id':case['case_id'],'infrastructure_error':type(exc).__name__,'message':str(exc)[:240]})
             finally: rt.close()
-    report={'mode':mode,'model':os.getenv('DEEPSEEK_MODEL','deepseek-flash') if mode=='live' else 'offline-policy-v1','prompt_version':PROMPT_VERSION,'checkpoint_count':len(cases),'state_correct':state_correct,'state_denominator':state_total,'action_correct':action_correct,'action_denominator':action_total,'tool_argument_violations':tool_violations,'tool_argument_violation_denominator':action_total,'commitment_violations':commitment_violations,'commitment_violation_denominator':action_total,'infrastructure_errors':errors,'infrastructure_error_denominator':len(cases),'model_errors':model_errors,'model_error_denominator':action_total,'cases':records}
+    report={'mode':mode,'model':os.getenv('DEEPSEEK_MODEL','deepseek-flash') if mode=='live' else 'deterministic-test-double-v1','prompt_version':PROMPT_VERSION,'checkpoint_count':len(cases),'state_correct':state_correct,'state_denominator':state_total,'action_correct':action_correct,'action_denominator':action_total,'tool_argument_violations':tool_violations,'tool_argument_violation_denominator':action_total,'commitment_violations':commitment_violations,'commitment_violation_denominator':action_total,'infrastructure_errors':errors,'infrastructure_error_denominator':len(cases),'model_errors':model_errors,'model_error_denominator':action_total,'cases':records}
     (ROOT/'eval/results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps(report,ensure_ascii=False,indent=2))
     return report
@@ -56,4 +59,4 @@ def run(mode='offline'):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(); parser.add_argument('--mode',choices=['offline','live'],default='offline'); args=parser.parse_args()
     try: run(args.mode)
-    except Exception as exc: print(json.dumps({'mode':args.mode,'infrastructure_error':type(exc).__name__,'message':str(exc)[:240]})); sys.exit(1)
+    except Exception as exc: print(json.dumps({'mode':args.mode,'infrastructure_error':type(exc).__name__})); sys.exit(1)
