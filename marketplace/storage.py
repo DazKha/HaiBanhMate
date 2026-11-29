@@ -1,29 +1,35 @@
+"""SQLite event and transactional action store; graph checkpoint owns lead state."""
 import json, sqlite3
-from pathlib import Path
 
 class Storage:
-    def __init__(self, path='marketplace.sqlite3'):
-        self.path = path
-        self.conn = sqlite3.connect(path, check_same_thread=False)
-        self.conn.row_factory = sqlite3.Row
+    def __init__(self,path='marketplace.sqlite3'):
+        self.path=path
+        self.conn=sqlite3.connect(path,check_same_thread=False,isolation_level=None)
+        self.conn.row_factory=sqlite3.Row
+        self.conn.execute('PRAGMA foreign_keys=ON'); self.conn.execute('PRAGMA journal_mode=WAL')
         self.conn.executescript('''
-        CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, conversation_id TEXT, event_type TEXT, payload TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-        CREATE TABLE IF NOT EXISTS bridges(channel_id TEXT PRIMARY KEY, conversation_id TEXT, buyer_id TEXT, seller_id TEXT, listing_id TEXT, idem_key TEXT UNIQUE);
-        CREATE TABLE IF NOT EXISTS bookings(booking_id TEXT PRIMARY KEY, channel_id TEXT, conversation_id TEXT, listing_id TEXT, time TEXT, place TEXT, idem_key TEXT UNIQUE);
-        CREATE TABLE IF NOT EXISTS confirmations(conversation_id TEXT, participant TEXT, proposal TEXT, PRIMARY KEY(conversation_id, participant));
-        CREATE TABLE IF NOT EXISTS leads(conversation_id TEXT PRIMARY KEY, state TEXT, summary TEXT DEFAULT '');
+        CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,conversation_id TEXT NOT NULL,event_type TEXT NOT NULL,payload TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+        CREATE INDEX IF NOT EXISTS events_conversation ON events(conversation_id,id);
+        CREATE TABLE IF NOT EXISTS consents(conversation_id TEXT NOT NULL,participant TEXT NOT NULL,status TEXT NOT NULL,source_message_id TEXT NOT NULL,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(conversation_id,participant));
+        CREATE TABLE IF NOT EXISTS bridges(channel_id TEXT PRIMARY KEY,conversation_id TEXT NOT NULL,buyer_id TEXT NOT NULL,seller_id TEXT NOT NULL,listing_id TEXT NOT NULL,idem_key TEXT UNIQUE NOT NULL);
+        CREATE TABLE IF NOT EXISTS proposals(conversation_id TEXT PRIMARY KEY,proposal_id TEXT NOT NULL,listing_id TEXT NOT NULL,time TEXT NOT NULL,place TEXT NOT NULL,status TEXT NOT NULL,source_message_id TEXT NOT NULL,updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE IF NOT EXISTS confirmations(conversation_id TEXT NOT NULL,participant TEXT NOT NULL,proposal_id TEXT NOT NULL,source_message_id TEXT NOT NULL,PRIMARY KEY(conversation_id,participant));
+        CREATE TABLE IF NOT EXISTS bookings(booking_id TEXT PRIMARY KEY,channel_id TEXT NOT NULL,conversation_id TEXT NOT NULL,listing_id TEXT NOT NULL,time TEXT NOT NULL,place TEXT NOT NULL,idem_key TEXT UNIQUE NOT NULL,status TEXT NOT NULL DEFAULT 'confirmed');
+        CREATE TABLE IF NOT EXISTS handoffs(id INTEGER PRIMARY KEY,conversation_id TEXT NOT NULL,listing_id TEXT,reason TEXT NOT NULL,evidence TEXT NOT NULL,source_message_id TEXT,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY,conversation_id TEXT NOT NULL,turn INTEGER,state_version INTEGER,action TEXT,correction TEXT,outcome TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
         ''')
-        self.conn.commit()
-    def count(self, table): return self.conn.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0]
-    def event(self, conversation_id, event_type, payload):
-        self.conn.execute('INSERT INTO events(conversation_id,event_type,payload) VALUES(?,?,?)',(conversation_id,event_type,json.dumps(payload,ensure_ascii=False)))
-        self.conn.commit()
-    def events(self, conversation_id):
-        return [dict(r) for r in self.conn.execute('SELECT * FROM events WHERE conversation_id=? ORDER BY id',(conversation_id,))]
-    def save_state(self, conversation_id, state):
-        self.conn.execute('INSERT INTO leads(conversation_id,state) VALUES(?,?) ON CONFLICT(conversation_id) DO UPDATE SET state=excluded.state',(conversation_id,json.dumps(state,ensure_ascii=False)))
-        self.conn.commit()
-    def load_state(self, conversation_id):
-        row=self.conn.execute('SELECT state FROM leads WHERE conversation_id=?',(conversation_id,)).fetchone()
-        return json.loads(row['state']) if row else None
+    def count(self,table):
+        if table not in {'events','bridges','bookings','confirmations','consents','proposals','handoffs','feedback'}: raise ValueError('Unsupported table')
+        return self.conn.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0]
+    def event(self,conversation_id,event_type,payload):
+        return self.conn.execute('INSERT INTO events(conversation_id,event_type,payload) VALUES(?,?,?)',(conversation_id,event_type,json.dumps(payload,ensure_ascii=False,default=str))).lastrowid
+    def has_message(self,conversation_id,message_id):
+        return self.conn.execute("SELECT 1 FROM events WHERE conversation_id=? AND json_extract(payload,'$.message_id')=? LIMIT 1",(conversation_id,message_id)).fetchone() is not None
+    def events(self,conversation_id):
+        rows=self.conn.execute('SELECT * FROM events WHERE conversation_id=? ORDER BY id',(conversation_id,)).fetchall()
+        return [{**dict(r),'payload':json.loads(r['payload'])} for r in rows]
+    def save_feedback(self,conversation_id,turn,state_version,action,correction,outcome):
+        cur=self.conn.execute('INSERT INTO feedback(conversation_id,turn,state_version,action,correction,outcome) VALUES(?,?,?,?,?,?)',(conversation_id,turn,state_version,json.dumps(action,ensure_ascii=False),correction,outcome))
+        self.event(conversation_id,'FEEDBACK',{'feedback_id':cur.lastrowid,'turn':turn,'state_version':state_version,'action':action,'correction':correction,'outcome':outcome})
+        return cur.lastrowid
     def close(self): self.conn.close()

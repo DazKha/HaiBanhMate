@@ -61,3 +61,17 @@ def test_textual_deepseek_tool_marker_is_normalized_to_schema():
     result=agent({'input':{'text':'tìm xe','sender':'buyer'},'constraints':{'buyer_budget_vnd':26000000},'facts':{},'risks':[]})
     assert result['tool_request']['name']=='search_listings'
     assert result['tool_request']['args']=={'brand':['Honda'],'price_range':[0,26000000],'location':'Hồ Chí Minh'}
+
+
+def test_followup_uses_paired_provider_tool_call_and_result_messages():
+    msg=Obj(content='Đã kiểm tra xong.',tool_calls=None)
+    client=FakeClient(Obj(choices=[Obj(message=msg)]))
+    agent=DeepSeekAgent('unit-model','not-a-real-secret',client=client)
+    state={'input':{'text':'Tìm xe','sender':'buyer'},'constraints':{},'facts':{},'risks':[],
+           'tool_result':{'tool':'search_listings','result':[{'listing_id':'AB21'}]},
+           'model_tool_call':{'id':'call-x','name':'search_listings','arguments':{'brand':['Honda']}}}
+    agent(state)
+    msgs=client.kwargs['messages']
+    assert msgs[-2]['role']=='assistant' and msgs[-2]['tool_calls'][0]['id']=='call-x'
+    assert msgs[-1]['role']=='tool' and msgs[-1]['tool_call_id']=='call-x'
+    assert client.kwargs['parallel_tool_calls'] is False

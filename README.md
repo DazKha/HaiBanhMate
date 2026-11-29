@@ -1,42 +1,50 @@
 # VuCar Marketplace Agent MVP
 
-A local prototype for helping motorbike buyers find a listing, handle objections, establish a consented buyer–seller chat, and coordinate a viewing. Conversion improvement is a hypothesis; the included historical conversations do not establish outcomes.
+Local two-sided motorbike marketplace chat: search seeded listings, inspect a chosen bike, connect buyer and seller with separately recorded consent, and book a viewing only after both participants confirm the same proposal. Conversion uplift is a hypothesis; the historical logs contain no booking outcomes.
 
-## Run locally
+## Run
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env   # set a valid DEEPSEEK_API_KEY; keep .env private
 streamlit run app.py
 ```
 
-Model configuration: set `DEEPSEEK_API_KEY` and `DEEPSEEK_MODEL=deepseek-flash` in `.env` (see `.env.example`). With a key present, the graph uses DeepSeek Chat Completions through its OpenAI-compatible API and supports model-selected search, listing detail and local handoff tools. When no key is configured, it uses the deterministic offline fallback. Model/network errors are recorded on the lead and the offline fallback keeps the chat usable. SQLite files and secrets are local and ignored by Git.
+The UI lets the demo operator select buyer or seller, send role-specific messages, inspect state/events, resolve local handoffs and record feedback. After a bridge exists, the selected role can send messages to the shared simulated channel. No real marketplace messages or phone numbers are sent.
 
-Replay the eight historical prefixes and run deterministic checks:
+## Verify and evaluate
 
 ```bash
 python -m pytest -q
-python eval/run.py
+python eval/run.py --mode offline
+python eval/happy_path.py
+python eval/export_schemas.py
 ```
 
-## Architecture and memory
+`eval/run.py --mode live` evaluates each new checkpoint action with the configured DeepSeek model after importing only that checkpoint's source prefix. Offline is deterministic and requires no API credentials. Both modes call the same `Runtime` state normalizer and action policy used by the UI. Each checkpoint gets a separate temporary SQLite database and stable graph thread ID.
 
-`marketplace/graph.py` defines a LangGraph four-node flow: `update_state → agent → execute_tools → agent/finalize`. The same `Runtime.invoke` entry point serves Streamlit and replay. Current facts and stages are stored as a structured JSON lead snapshot in SQLite; the `events` table preserves raw messages, tool calls/results and handoffs; a rolling summary keeps older context when the recent message window is compacted. Graph thread IDs equal conversation IDs. Listing fixtures live in `data/listings.json`; bridge and booking records are durable SQLite rows.
+## Architecture and persistence
 
-The five mock tools and their exported request schemas are in `marketplace/tools.py` and `schemas/tool_schemas.json`. The state shape is defined in `marketplace/schemas.py` and exported to `schemas/state_schema.json`. App identities, direct messages and booking are simulated. No external messages are sent, and no private phone number is shared.
+`marketplace/graph.py` owns the four-node LangGraph flow: `update_state → agent → execute_tools → agent/finalize`. `Runtime.invoke` is the shared UI/test entry point. DeepSeek uses the OpenAI-compatible Chat Completions API and code-defined JSON schemas for exactly five tools. At most one tool call is accepted per model turn; calls and results are paired as provider tool messages before the follow-up model response. The backend validates every request independently of model output.
 
-## Policies and limits
+LangGraph's `SqliteSaver` checkpoint is the single authoritative current lead state. Its connection and the app records connection use the same SQLite file. Current facts are not duplicated in a second `leads` snapshot table. The app database separately stores raw event history and transactional consent, bridge, current proposal, confirmations, bookings, local handoffs and feedback. Stable `conversation_id` is the checkpoint `thread_id`. Use `Runtime.get_state(conversation_id)` for the current state.
 
-- Budget is buyer-owned; seller ask is separate. Facts cite a source message and remain reported unless verified by fixture.
-- Listing search filters available fixtures and does not silently relax price or other provided constraints.
-- A bridge requires listing/seller match and both participants' channel consent. Repeating the same bridge request reuses its channel.
-- A booking requires the same listing/time/place proposal confirmed by buyer and seller. Duplicate retries return the existing booking.
-- A paperwork concern creates a durable local handoff. In this demo, a listing with unresolved paperwork review must not be booked; external staff review is not implemented.
-- Historical mixed-role transcripts are visible to the local demo operator only. Their presence does not prove channel visibility or consent. See `data/metadata.json`.
+State keeps source-linked facts, budget target vs. hard cap, current listing, separate seller ask, channel consent/refusal, next action (`type`, reason, evidence), lead stage, pending proposal/confirmations and `state_version`. The raw event log retains input and assistant response/audience/channel across summary compaction. Rolling summary appends newly compacted history to the prior summary. Run with `MEMORY_RECENT_WINDOW=4` to exercise compaction quickly.
 
-Payments, deposits, legal verification, real messaging, external staff notification, cancellation/rescheduling, concurrent negotiations and production authentication are out of scope. The current offline policy is intentionally small; it is not legal, safety or marketplace eligibility advice.
+## Tool and booking rules
 
-## Evaluation status
+- Search filters available fixture listings and keeps current brand, model, year, place and budget criteria. Hard cap is enforced in the backend even if the model suggests a wider range.
+- Listing selection comes from a unique fixture match, explicit result choice or successful detail result. Ambiguous references remain questions; a mention price never overwrites buyer budget.
+- Bridge creation accepts only a listing ID from the model. Backend checks active listing/seller association and current buyer and seller consent rows; model-provided consent booleans are not accepted.
+- Appointment proposal time must be a future ISO timestamp with timezone and must have a specific place. Confirmations are participant-role messages scoped to the current listing/time/place proposal. Changing any proposal element clears both confirmations.
+- Booking checks channel ownership, channel listing, retained channel consent, listing availability, unresolved paperwork handoffs and matching confirmations. Bridge/booking keys are stable and SQLite-unique. A retry returns an existing record; if a commit was followed by a lost response, the graph reconciles before reporting a failure.
+- A fixture with unresolved paperwork has a pending local review hold. The Streamlit inspector simulates review resolution; no external staff workflow is implemented.
+- Feedback records the turn, state version, action, correction and reported outcome.
 
-`eval/cases.jsonl` labels eight prefixes from the original 17 messages; `eval/run.py` isolates each case in a temporary SQLite database. The current report is a deterministic state-extraction smoke run, not a measured model action-quality benchmark. A configured live OpenAI adapter and live-model run remain pending. See `eval/report.md` and `docs/decision-log.md` for actual observed counts and limits.
+Fixture facts not present in the source chat are labeled in `data/metadata.json` and `data/listings.json`. Historical mixed-role logs are treated as local operator context; their presence does not establish a shared channel or consent. See `docs/decision-log.md` for implementation decisions and `eval/report.md` for observed counts, examples and limitations.
+
+## Secrets and limits
+
+Set `DEEPSEEK_API_KEY` and optionally `DEEPSEEK_MODEL=deepseek-flash` in `.env`. `.env` and SQLite databases are ignored by Git. If credentials or network fail, the turn falls back to local deterministic policy and shows a sanitized model error. The seeded data, role selector, direct channel, local review and booking are simulated. Payments, legal verification, external messaging, staff notification, authentication, cancellation and rescheduling are outside this MVP.

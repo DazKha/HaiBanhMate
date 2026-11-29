@@ -1,7 +1,211 @@
 [
- {"name":"search_listings","description":"Search available fixture listings while preserving supplied hard constraints","parameters":{"type":"object","properties":{"brand":{"type":"array","items":{"type":"string"}},"model":{"type":"string"},"year_range":{"type":"array","items":{"type":"integer"},"minItems":2,"maxItems":2},"price_range":{"type":"array","items":{"type":"integer"},"minItems":2,"maxItems":2},"location":{"type":"string"},"keywords":{"type":"array","items":{"type":"string"}}},"additionalProperties":false}},
- {"name":"get_listing_detail","description":"Read a seeded listing including availability and reported verification status","parameters":{"type":"object","properties":{"listing_id":{"type":"string"}},"required":["listing_id"],"additionalProperties":false}},
- {"name":"create_chat_bridge","description":"Create or reuse a direct marketplace chat after both parties consent","parameters":{"type":"object","properties":{"buyer_id":{"type":"string"},"seller_id":{"type":"string"},"listing_id":{"type":"string"},"conversation_id":{"type":"string"},"consents":{"type":"object","properties":{"buyer":{"type":"boolean"},"seller":{"type":"boolean"}},"required":["buyer","seller"]}},"required":["buyer_id","seller_id","listing_id","conversation_id","consents"],"additionalProperties":false}},
- {"name":"book_appointment","description":"Book an appointment only after matching buyer and seller confirmations","parameters":{"type":"object","properties":{"channel_id":{"type":"string"},"time":{"type":"string","format":"date-time"},"place":{"type":"string"},"conversation_id":{"type":"string"}},"required":["channel_id","time","place","conversation_id"],"additionalProperties":false}},
- {"name":"log_event","description":"Persist an auditable event","parameters":{"type":"object","properties":{"conversation_id":{"type":"string"},"event":{"type":"object"}},"required":["conversation_id","event"],"additionalProperties":false}}
+  {
+    "type": "function",
+    "function": {
+      "name": "search_listings",
+      "description": "Search available marketplace fixtures without relaxing buyer constraints.",
+      "parameters": {
+        "properties": {
+          "brand": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Brand",
+            "type": "array"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model"
+          },
+          "year_range": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Year Range"
+          },
+          "price_range": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Price Range"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Location"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Keywords",
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_listing_detail",
+      "description": "Read one listing by fixture listing ID.",
+      "parameters": {
+        "properties": {
+          "listing_id": {
+            "title": "Listing Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "listing_id"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "create_chat_bridge",
+      "description": "Request a direct buyer/seller channel for the selected listing. Backend checks stored consent from both participants.",
+      "parameters": {
+        "properties": {
+          "listing_id": {
+            "title": "Listing Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "listing_id"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "book_appointment",
+      "description": "Propose or book a viewing for an ISO 8601 time with timezone and place. Backend books only after both parties confirm it.",
+      "parameters": {
+        "properties": {
+          "listing_id": {
+            "title": "Listing Id",
+            "type": "string"
+          },
+          "time": {
+            "title": "Time",
+            "type": "string"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          }
+        },
+        "required": [
+          "listing_id",
+          "time",
+          "place"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "log_event",
+      "description": "Create a local review handoff or record an agent decision with evidence.",
+      "parameters": {
+        "properties": {
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "listing_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Listing Id"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          }
+        },
+        "required": [
+          "event_type",
+          "reason"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      }
+    }
+  }
 ]

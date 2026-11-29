@@ -3,3 +3,6 @@ pydantic>=2.7,<3
 openai>=1.40,<3
 streamlit>=1.40,<2
 pytest>=8,<9
+
+langgraph-checkpoint-sqlite>=2,<4
+jsonschema>=4,<5

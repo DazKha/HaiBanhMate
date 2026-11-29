@@ -1,2 +1,7 @@
-{"conversation_id":"happy-1","message_id":"h1","sender":"buyer","text":"Mình tìm xe Honda tối đa 26tr ở HCM"}
-{"conversation_id":"happy-1","message_id":"h2","sender":"buyer","text":"Mình muốn xem xe Janus?"}
+{"kind":"synthetic","conversation_id":"happy-demo","sender":"buyer","text":"Tìm Honda, ngân sách tối đa 26tr ở HCM"}
+{"kind":"synthetic","conversation_id":"happy-demo","sender":"buyer","text":"Mình chọn chiếc thứ hai"}
+{"kind":"synthetic","conversation_id":"happy-demo","sender":"buyer","text":"Mình đồng ý mở chat trực tiếp"}
+{"kind":"synthetic","conversation_id":"happy-demo","sender":"seller","text":"Mình đồng ý chat trực tiếp"}
+{"kind":"synthetic","conversation_id":"happy-demo","sender":"buyer","text":"Đề xuất lịch xem xe thứ bảy 10:00 ở Quán cà phê A"}
+{"kind":"synthetic","conversation_id":"happy-demo","sender":"buyer","text":"Mình xác nhận lịch"}
+{"kind":"synthetic","conversation_id":"happy-demo","sender":"seller","text":"Mình xác nhận lịch"}

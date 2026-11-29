@@ -1,0 +1,136 @@
+{
+  "mode": "offline-scripted-model",
+  "steps": [
+    {
+      "step": 1,
+      "lead_stage": "searching",
+      "active_listing": null,
+      "tool_result": {
+        "tool": "search_listings",
+        "result": [
+          {
+            "listing_id": "VISION20",
+            "brand": "Honda",
+            "model": "Vision",
+            "year": 2020,
+            "price_vnd": 23500000,
+            "odo_km": 22000,
+            "location": "HCM",
+            "paperwork": "pending_original_record",
+            "available": true,
+            "seller_id": "seller-c2"
+          },
+          {
+            "listing_id": "LEAD19",
+            "brand": "Honda",
+            "model": "Lead",
+            "year": 2019,
+            "price_vnd": 21000000,
+            "odo_km": 28000,
+            "location": "HCM",
+            "paperwork": "ready",
+            "available": true,
+            "seller_id": "seller-4"
+          }
+        ],
+        "status": "success"
+      },
+      "response": "Mình tìm thấy 2 lựa chọn phù hợp. Bạn có thể chọn một chiếc để xem chi tiết."
+    },
+    {
+      "step": 2,
+      "lead_stage": "listing_selected",
+      "active_listing": "LEAD19",
+      "tool_result": {
+        "tool": "get_listing_detail",
+        "result": {
+          "listing_id": "LEAD19",
+          "brand": "Honda",
+          "model": "Lead",
+          "year": 2019,
+          "price_vnd": 21000000,
+          "odo_km": 28000,
+          "location": "HCM",
+          "seller_id": "seller-4",
+          "available": true,
+          "paperwork": "ready",
+          "verified": [
+            "year",
+            "price"
+          ]
+        },
+        "status": "success"
+      },
+      "response": "Đây là thông tin tin Honda Lead 2019: 21000000 VND. Tình trạng giấy tờ: ready."
+    },
+    {
+      "step": 3,
+      "lead_stage": "awaiting_channel_consent",
+      "active_listing": "LEAD19",
+      "tool_result": null,
+      "response": "Đã ghi nhận sự đồng ý của bạn. Cần sự đồng ý riêng của bên còn lại trước khi mở chat."
+    },
+    {
+      "step": 4,
+      "lead_stage": "connected",
+      "active_listing": "LEAD19",
+      "tool_result": {
+        "tool": "create_chat_bridge",
+        "result": {
+          "channel_id": "ch_6eec430ccc8c",
+          "status": "created"
+        },
+        "status": "success"
+      },
+      "response": "Đã mở chat trực tiếp cho hai bên. Mã kênh: ch_6eec430ccc8c"
+    },
+    {
+      "step": 5,
+      "lead_stage": "viewing_proposed",
+      "active_listing": "LEAD19",
+      "tool_result": {
+        "tool": "book_appointment",
+        "result": {
+          "status": "awaiting_confirmations",
+          "proposal_id": "ef3e29e07c52d4750a76a7f757dd9c8dff6b61973499db563b7fe90646cd85ad"
+        },
+        "status": "success"
+      },
+      "response": "Mình đã lưu đề xuất xem xe. Cần xác nhận từ cả buyer và seller cho đúng giờ, địa điểm và xe."
+    },
+    {
+      "step": 6,
+      "lead_stage": "viewing_awaiting_confirmation",
+      "active_listing": "LEAD19",
+      "tool_result": null,
+      "response": "Đã ghi nhận xác nhận của bạn; đang chờ bên còn lại xác nhận đúng đề xuất này."
+    },
+    {
+      "step": 7,
+      "lead_stage": "booked",
+      "active_listing": "LEAD19",
+      "tool_result": {
+        "tool": "book_appointment",
+        "result": {
+          "booking_id": "bk_533775b48b8a",
+          "status": "confirmed"
+        },
+        "status": "success"
+      },
+      "response": "Lịch xem xe đã được xác nhận."
+    }
+  ],
+  "search_listing_ids": [
+    "VISION20",
+    "LEAD19"
+  ],
+  "search_brands": [
+    "Honda"
+  ],
+  "booking_id": "bk_533775b48b8a",
+  "channel_id": "ch_6eec430ccc8c",
+  "lead_stage": "booked",
+  "booking_rows": 1,
+  "event_count": 37,
+  "passed": true
+}

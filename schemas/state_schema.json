@@ -1,64 +1,227 @@
 {
-  "title": "LeadState",
-  "type": "object",
   "properties": {
     "conversation_id": {
-      "type": "object"
+      "title": "Conversation Id",
+      "type": "string"
     },
     "participants": {
+      "additionalProperties": true,
+      "title": "Participants",
       "type": "object"
     },
     "lead_stage": {
-      "type": "object"
+      "title": "Lead Stage",
+      "type": "string"
     },
     "constraints": {
+      "additionalProperties": true,
+      "title": "Constraints",
       "type": "object"
     },
     "active_listing": {
-      "type": "object"
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Active Listing"
     },
     "open_questions": {
-      "type": "object"
+      "items": {
+        "type": "string"
+      },
+      "title": "Open Questions",
+      "type": "array"
     },
     "risks": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Risks",
+      "type": "array"
+    },
+    "channel_consents": {
+      "additionalProperties": true,
+      "title": "Channel Consents",
       "type": "object"
     },
+    "channel_preferences": {
+      "additionalProperties": true,
+      "title": "Channel Preferences",
+      "type": "object"
+    },
+    "pending_proposal": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Pending Proposal"
+    },
     "pending_confirmations": {
+      "additionalProperties": true,
+      "title": "Pending Confirmations",
       "type": "object"
     },
     "next_best_action": {
-      "type": "object"
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Next Best Action"
     },
     "summary": {
-      "type": "object"
+      "title": "Summary",
+      "type": "string"
     },
     "recent_messages": {
-      "type": "object"
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Recent Messages",
+      "type": "array"
     },
     "facts": {
+      "additionalProperties": true,
+      "title": "Facts",
       "type": "object"
     },
     "last_response": {
-      "type": "object"
+      "title": "Last Response",
+      "type": "string"
     },
     "events": {
-      "type": "object"
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Events",
+      "type": "array"
     },
     "input": {
+      "additionalProperties": true,
+      "title": "Input",
       "type": "object"
     },
     "tool_request": {
-      "type": "object"
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Tool Request"
     },
     "search_results": {
-      "type": "object"
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Search Results",
+      "type": "array"
     },
     "turn": {
-      "type": "object"
+      "title": "Turn",
+      "type": "integer"
+    },
+    "state_version": {
+      "title": "State Version",
+      "type": "integer"
     },
     "model_error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Model Error"
+    },
+    "tool_result": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Tool Result"
+    },
+    "model_tool_call_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Model Tool Call Id"
+    },
+    "tool_rounds": {
+      "title": "Tool Rounds",
+      "type": "integer"
+    },
+    "last_search_results": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Last Search Results",
+      "type": "array"
+    },
+    "channel_id": {
+      "title": "Channel Id",
+      "type": "string"
+    },
+    "booking_id": {
+      "title": "Booking Id",
+      "type": "string"
+    },
+    "last_action": {
+      "additionalProperties": true,
+      "title": "Last Action",
       "type": "object"
+    },
+    "last_audience": {
+      "title": "Last Audience",
+      "type": "string"
+    },
+    "model_tool_call": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Model Tool Call"
     }
   },
-  "additionalProperties": true
+  "title": "LeadState",
+  "type": "object"
 }
