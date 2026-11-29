@@ -1,0 +1,64 @@
+{
+  "title": "LeadState",
+  "type": "object",
+  "properties": {
+    "conversation_id": {
+      "type": "object"
+    },
+    "participants": {
+      "type": "object"
+    },
+    "lead_stage": {
+      "type": "object"
+    },
+    "constraints": {
+      "type": "object"
+    },
+    "active_listing": {
+      "type": "object"
+    },
+    "open_questions": {
+      "type": "object"
+    },
+    "risks": {
+      "type": "object"
+    },
+    "pending_confirmations": {
+      "type": "object"
+    },
+    "next_best_action": {
+      "type": "object"
+    },
+    "summary": {
+      "type": "object"
+    },
+    "recent_messages": {
+      "type": "object"
+    },
+    "facts": {
+      "type": "object"
+    },
+    "last_response": {
+      "type": "object"
+    },
+    "events": {
+      "type": "object"
+    },
+    "input": {
+      "type": "object"
+    },
+    "tool_request": {
+      "type": "object"
+    },
+    "search_results": {
+      "type": "object"
+    },
+    "turn": {
+      "type": "object"
+    },
+    "model_error": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": true
+}

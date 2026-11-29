@@ -1,0 +1,9 @@
+[
+ {"listing_id":"AB21","brand":"Honda","model":"Air Blade","year":2021,"price_vnd":32000000,"odo_km":19000,"location":"HCM","seller_id":"seller-c1","available":true,"paperwork":"ready","verified":["year","price","odo"]},
+ {"listing_id":"VISION20","brand":"Honda","model":"Vision","year":2020,"price_vnd":23500000,"odo_km":22000,"location":"HCM","seller_id":"seller-c2","available":true,"paperwork":"pending_original_record","verified":["year","price"],"reported_issue":"Seller reports original registration file is being retrieved"},
+ {"listing_id":"JANUS22","brand":"Yamaha","model":"Janus","year":2022,"price_vnd":24500000,"odo_km":12000,"location":"HCM","seller_id":"seller-3","available":true,"paperwork":"ready","verified":["year","price","odo"]},
+ {"listing_id":"LEAD19","brand":"Honda","model":"Lead","year":2019,"price_vnd":21000000,"odo_km":28000,"location":"HCM","seller_id":"seller-4","available":true,"paperwork":"ready","verified":["year","price"]},
+ {"listing_id":"NVX21","brand":"Yamaha","model":"NVX","year":2021,"price_vnd":35500000,"odo_km":17000,"location":"HCM","seller_id":"seller-5","available":true,"paperwork":"ready","verified":["year","price"]},
+ {"listing_id":"VISION21","brand":"Honda","model":"Vision","year":2021,"price_vnd":27000000,"odo_km":9000,"location":"Thu Duc","seller_id":"seller-6","available":true,"paperwork":"ready","verified":["year","price","odo"]},
+ {"listing_id":"SOLDAB","brand":"Honda","model":"Air Blade","year":2020,"price_vnd":26000000,"odo_km":24000,"location":"HCM","seller_id":"seller-7","available":false,"paperwork":"ready","verified":["year","price"]}
+]

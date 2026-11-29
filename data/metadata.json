@@ -1,0 +1,5 @@
+{
+ "visibility_assumption":"Imported mixed-role logs are shown only to the local demo operator. They do not prove that buyer and seller shared a channel. Before bridge creation, participant messages are private to the assistant; after a consented bridge, direct messages are shared.",
+ "participants":{"c1":{"buyer_id":"buyer-c1","seller_id":"seller-c1","listing_id":"AB21"},"c2":{"buyer_id":"buyer-c2","seller_id":"seller-c2","listing_id":"VISION20"},"c3":{"buyer_id":"buyer-c3","seller_id":"seller-c3","listing_id":null}},
+ "listing_fixture_additions":"All listing IDs, participant IDs, attributes and availability are synthetic fixture metadata unless present in the source transcript."
+}

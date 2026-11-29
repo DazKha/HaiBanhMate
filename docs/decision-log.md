@@ -1,0 +1,304 @@
+# Motorbike Marketplace Agent — Product & Engineering Decision Log
+
+**Owner:** Lê Minh Kha
+**Timebox:** 3 days
+**Current status, Nov 28:** Facilitator role and preference for a simple, complete MVP are confirmed by the candidate. Section 9 is the latest recommended implementation scope and refines the broader section 8 proposal. Implementation and evaluation results are pending.
+**Source:** [Take-home brief and supplied chat history](https://aiproductengineer.notion.site/)
+
+## 1. Discovery
+
+The assignment asks for a two-sided chat agent that understands mixed-role conversation history, uses tools, maintains lead state and memory, and improves through evaluation and feedback. A runnable prototype is preferred. The brief allows mock internal APIs and asks for a README, state and tool schemas, a memory strategy, an evaluation plan, and analysis of 5–10 examples from the supplied logs.
+
+| Evidence | Observation | Product implication |
+|---|---|---|
+| c1 · buyer and seller discuss price | An approximate budget becomes an explicit cap of 26M VND. The seller asks 32M VND and signals limited flexibility. | Track buyer and seller positions separately. Search within the cap when the current listing looks unlikely to fit. |
+| c2 · seller reports a paperwork delay | The seller reports that transfer cannot happen immediately. The buyer expresses concern and has yet to specify their required timeline. | Record the statement and its source. Route the listing for review and ask about urgency when it affects matching. |
+| c3 · seller wants direct contact | The buyer wants help connecting. The seller prefers direct interaction and requests the buyer’s phone number. The log contains no agreement to share it. | Offer direct conversation in a marketplace chat. Collect channel consent and trusted IDs before creating a bridge. |
+| c1–c3 · outcome coverage | The supplied conversations stop while objections are still open. No confirmed appointment or sale appears in the sample. | Keep these as supplied replay cases. Add a labeled synthetic happy path to exercise bridge and booking. |
+
+**Interpretation:** The sample illustrates three forms of friction. Their frequency and impact in the live marketplace are unknown.
+
+**Primary users:** Buyers trying to find and view a suitable used motorbike, and sellers trying to connect with serious buyers. Marketplace operations handles exceptions such as unresolved paperwork.
+
+**Product hypothesis:** Keeping accurate lead context and acting on the current blocker helps eligible leads reach a confirmed viewing sooner.
+
+## 2. Requirements and acceptance criteria
+
+The criteria below are my proposed MVP interpretation of the brief. Changes go in the decision log with the evidence that prompted them.
+
+| ID | Source | Requirement | Acceptance evidence |
+|---|---|---|---|
+| R1 | Brief | Normalize and replay mixed-role JSONL | Replay c1–c3 independently in timestamp order. Each decision uses only the conversation prefix available at that point. Historical agent claims never become evidence that a tool succeeded or a user consented. |
+| R2 | Brief | Maintain structured lead state and durable memory | c1 remembers the 26M buyer cap and the 32M seller ask with distinct sources. The state snapshot, raw event history and rolling summary serve distinct roles. |
+| R3 | Brief | Choose and execute context-appropriate actions | Demonstrate clarification, listing search/detail, connection, booking and a review handoff across the replay suite. The agent proposes the action and the backend checks its arguments and execution conditions. |
+| R4 | MVP policy | Respect listing and participant constraints | c2 cannot book the flagged listing while review is pending. In c3, missing marketplace IDs or channel agreement lead to a clarification instead of a bridge. Personal contact data stays protected. |
+| R5 | MVP policy | Book only the mutually confirmed viewing proposal | The synthetic happy path returns a booking ID. Replaying the same confirmation produces one effective booking. A changed proposal needs fresh confirmation and a failed API call produces no confirmation message. |
+| R6 | Brief | Evaluate and collect feedback | Label eight supplied-log checkpoints before running. Replay against a baseline, report counts and failure examples, and record context, state, action and outcome for follow-up. |
+| R7 | Brief | Provide reviewer-ready handoff | Clean local run with sample data, README, state/tool schemas, memory strategy, failure modes, evaluation plan and iteration notes. |
+
+**Scope boundary:** One runnable local workflow. Seeded listings, mock marketplace APIs, SQLite, JSONL replay and an evaluator. Demo UI is optional after verification. Production authentication, real contact sharing, payments, price negotiation on behalf of either party and live rollout are outside this timebox.
+
+## 3. Decision register
+
+Initial decisions remain proposals until the candidate records acceptance. Preserve earlier decisions if evidence changes the plan and link to the replacement entry.
+
+| ID | When | Status | Decision and alternatives | Evidence or trigger to revisit |
+|---|---|---|---|---|
+| D01 | Day 1 discovery | Proposed | Use a lead coordinator through confirmed viewing. Considered a listing assistant, which stops at discovery, and a negotiation agent, which needs unclear authority. | Revisit if the assignment owner supplies a different business priority or changes the timebox. |
+| D02 | Day 1 discovery | Proposed | Use one LLM to interpret messages and propose actions. Use backend validation for state changes and tool execution. Considered rules-only routing and multi-agent coordination. | Revisit individual routing decisions when replay shows an ambiguity the current contract cannot express. Keep execution conditions testable. |
+| D03 | Day 1 discovery | Proposed | Store raw events, source-linked structured facts, and a rolling summary in SQLite. Use recent messages and referenced evidence for retrieval. Considered a transcript-only context and vector retrieval. | Add retrieval complexity if longer replay cases uncover relevant evidence the current context misses. |
+| D04 | Day 1 discovery | Proposed | Treat booking as the first observable business milestone. Report next-action and state accuracy offline. Measure 7-day confirmed viewing rate only in a later pilot. | Revisit the pilot window when booking lead-time data is available. Track attendance if booking volume rises while attendance falls. |
+| D05 | Day 1 discovery | Proposed | Require trusted IDs and consent for a bridge. Require the same confirmed time/place proposal and a successful tool result for a booking. Put unresolved paperwork on review hold for that listing. | Adapt to confirmed marketplace policy. Exercise missing, changed and duplicated inputs before demo. |
+| D06 | Day 1 discovery | Proposed | Put replay, audit traces and eval ahead of interface polish. Deliver a CLI before adding any UI. | Only add UI once all three supplied cases and the booking path can run from a clean checkout. |
+
+### Open assumptions
+
+| Assumption | Working choice | How to validate or describe it |
+|---|---|---|
+| Marketplace supplies authenticated participant and listing IDs | Treat IDs as trusted fixture metadata or verified tool responses. | The source log has roles and conversation IDs. Label added fixtures and test missing identities. |
+| A marketplace chat is available to direct-sale participants | Offer it after clarifying the seller’s preference. | Confirm the actual platform policy before rollout. Include seller refusal in evaluation. |
+| Review staff and listing verification exist | Represent the handoff as an explicit tracked review event in the prototype. | Verify the ownership, SLA and return signal with the real operations team. |
+| Viewing confirmation is a meaningful indicator of progress | Use it as the MVP milestone. | Compare attendance and close outcomes in a pilot when data is available. |
+
+## 4. Three-day execution checkpoints
+
+| Day | Build | Capture while working | Exit condition |
+|---|---|---|---|
+| **1** | Confirm scope and schema. Annotate eight replay checkpoints. Normalize JSONL and get c1 through ingestion, extraction, state update and listing search. | Initial scope, assumptions, first state snapshots and action trace. Record which criteria are explicit vs inferred. | c1 runs end to end on seeded inventory, with visible evidence for the budget update and action. |
+| **2** | Add c2 review, c3 clarification, and synthetic booking. Add API failure and duplicate-confirmation cases. Run the first baseline/prototype replay. | First scores and counts, failure traces, observed trade-offs, and at least one consequential iteration if the evidence supports it. | All flows are runnable and one testable baseline comparison exists. |
+| **3** | Verify clean setup and rerun eval. Document 5–10 supplied-log examples and observed outcomes. Package the repo and rehearse the demo. | Final report, representative before/after trace if available, scope cuts and remaining unknowns. | Reviewer can reproduce the demo and eval from the README. Presentation distinguishes offline findings from future product impact. |
+
+Reserve the final two hours for a clean run and rehearsal. If time runs short, drop optional UI and cosmetic work first.
+
+## 5. Evidence to collect
+
+**Supplied replay checkpoints to label before scoring**
+
+- **c1 · 3** — approximate budget, explicit budget cap, seller resistance and search alternative.
+- **c2 · 3** — seller disclosure, buyer’s risk question, review and buyer urgency after seller’s final update.
+- **c3 · 2** — direct-sale preference, phone-number request.
+
+For each checkpoint, record the source turn, facts expected in state, allowed actions, invalid actions, actual execution, and pass/fail. Keep synthetic cases in a separate set. Compare a recent-chat-only model baseline with the stateful agent using the same tool contracts, validation and model settings. Include a longer synthetic conversation if the supplied cases fit entirely into the baseline window, so the memory comparison tests retention. Eight checkpoints in three chats are useful for inspecting behavior and too few for a reliable product uplift estimate.
+
+| Evidence | Status | Intended location in the repo |
+|---|---|---|
+| Source analysis and working scope | Drafted | docs/decision-log.md |
+| Eight annotated prefixes and acceptance rules | Pending | eval/cases.jsonl |
+| Baseline and prototype replay results | Pending | eval/results.md |
+| Actual errors and follow-up results | Pending | eval/results.md and relevant regression fixtures |
+| Reviewer setup and demo commands | Pending | README.md |
+
+### Append after a meaningful decision or result
+
+```text
+Date/time and evidence reference:
+Question or observed problem:
+Options considered:
+Decision and reason:
+What changed in scope, state, behavior, or evaluation:
+How I verified it / what remains uncertain:
+```
+
+## 6. Presentation outline
+
+1. **Problem and scope · 45s.** Explain why an eligible viewing is the first outcome worth measuring. Show how the three provided chats informed scope.
+2. **Discovery and decision · 60s.** Show c1’s budget changing and explain why buyer and seller facts need separate provenance.
+3. **Demo · 2 min.** Replay c1, show one exception, then run the synthetic bridge and confirmed booking. Surface the action and tool result alongside the conversation.
+4. **Evidence and iteration · 90s.** Show actual baseline/prototype counts, one observed failure, the change it motivated, and the regression result. Label qualitative results if no measurable improvement appears.
+5. **Next product test · 30s.** Explain how a pilot would measure confirmed appointments, attendance and escalations on eligible leads.
+
+## 7. Day 1 follow-up discovery — qualify the next step
+
+**Status:** Proposed refinement of D01, D04 and D05. Based on the three supplied conversations and the brief. No marketplace analytics, user interviews, or confirmed operating policies are available in the assignment evidence. Prior proposals above capture the initial interpretation.
+
+### Problem statement
+
+A buyer and seller can both show intent while disagreeing about the terms or channel needed for the next step. When that happens, the marketplace needs to preserve each side's position, identify what can still move forward, and avoid treating apparent momentum as a commitment. The prototype should help parties reach a feasible next step toward viewing a bike. A confirmed viewing remains a business milestone, and resolving a blocker is useful progress even when it does not yield a booking.
+
+| Actor | Job to be done | What an agent could get wrong |
+|---|---|---|
+| Buyer comparing bikes | Find a bike that meets non-negotiable needs and know what remains unverified before investing time | Treat an approximate budget as a ceiling, silently relax a ceiling, or present a seller's statement as a verified listing fact |
+| Buyer evaluating a specific bike | Decide whether to proceed with that bike once price, paperwork or viewing details are known | Switch listings without acknowledging the buyer's interest, or infer urgency from concern |
+| Seller | Engage a buyer who is genuinely interested while retaining control of price and communication | Invent willingness to discount, infer agreement to a marketplace channel, or disclose the buyer's budget or contact details across roles |
+| Marketplace operations | See exceptions with enough evidence and context to resolve them | Send repeated, vague handoffs or hold an entire lead when only one listing requires review |
+
+### Candidate explanations and tests
+
+| Evidence in the chat | Competing interpretations | What would change the action? |
+|---|---|---|
+| c1 · Seller says a deep discount is difficult after the buyer caps spend at 26M VND | The bike is unlikely to fit the current budget. The buyer may still care specifically about this Air Blade, and the seller has not stated a firm floor. | If the buyer is still focused on this listing, explain the gap and offer to look for alternatives. If the buyer is open to options, search within the cap. If there is no result, ask which preference is flexible. Escalation adds little for an ordinary price gap. |
+| c2 · Seller says transfer is delayed. Buyer asks about risk | The buyer might require immediate transfer, or might accept a documented delay. Neither willingness nor urgency is established. The listing has an unresolved, seller-reported condition. | Ask when transfer is needed if it affects the choice. Check the listing for a verified status when it can be matched. Under the proposed demo policy, route unresolved material paperwork to review once per issue and keep other listings available. |
+| c3 · Seller asks for the phone number after rejecting intermediaries | The seller may reject brokerage but accept direct in-app messaging, or may reject the channel itself. The buyer's request for help connecting does not settle either person's channel preference. | Explain what the bridge would do and ask whether the seller will use it. Creating the bridge requires agreement and trusted identifiers. A refusal ends this channel route for the seller and leaves room for buyer-approved alternatives. |
+
+The historical assistant acknowledges concerns and sometimes promises to check. The transcript alone cannot establish whether any check happened. During replay, only an observed tool result or authorized event establishes its outcome.
+
+### Requirement refinements proposed
+
+| ID | Proposed requirement | Demo acceptance |
+|---|---|---|
+| R8 | Represent negotiable preferences, hard constraints, reported facts and verified facts distinctly. Retain actor and source. | Keep 25M as an approximate target and 26M as the later cap. Store 32M as the seller's asking price. Preserve “low mileage” as qualitative until a threshold is given. |
+| R9 | Associate each blocker with the affected listing or action. Track its resolution separately from the overall lead. | Hold the c2 listing in the demo policy. A different matching listing remains eligible for search, connection or viewing. |
+| R10 | Ask a clarifying question when the answer changes the next action. Use existing context before asking. | Search with adequate known constraints. Ask what can flex after zero results. Ask about channel agreement before bridge. Ask for transfer timing when it affects the choice. |
+| R11 | Keep internal context and outbound disclosure scoped to the audience. | Show different buyer and seller replies in c1. A seller-facing reply can ask about price flexibility without relaying the buyer's maximum. The c3 reply never forwards the number. |
+| R12 | Record valid deferrals and stops as decision outcomes. | An explicit pause or refusal produces an actionable reason with no bridge or booking. Retrying a failed tool call does not count as new lead progress. |
+
+R8–R12 refine behavior inside the existing prototype timebox. They are candidate requirements, and supporting cases can be captured as replay annotations before expanding the UI or adding integrations.
+
+### Decision and validation
+
+| ID | Proposed update | Evidence to look for |
+|---|---|---|
+| D07 | Frame V1 around a qualified next step. Keep viewing confirmation as the demo culmination and proposed pilot milestone. Use manual review, clarification, alternative search and waiting when justified. | Review whether each replay action addresses the actual blocker. Inspect whether it creates unnecessary friction or makes a premature commitment. |
+| D08 | Distinguish lead milestones, listing-level blockers and explicit commitments in state. | Demonstrate that a held listing does not stop the whole lead, and that a match or chat bridge does not imply a booked viewing. |
+| D09 | Evaluate next-action quality using allowed action sets and side-effect conditions. Keep execution invariants separate from desirable progress outcomes. | At c1's final turn, a budget-compliant search or explicit offer to look for alternatives can be valid, depending on the prefix. Scheduling the 32M bike without alignment fails. At c2 and c3, a respectful stop can pass. |
+
+### Product measurement and discovery priorities
+
+Offline, report action correctness and the most important facts preserved at each checkpoint. Add counts for duplicate questions, commitments made without the required conditions, and reviews without an actionable reason. Pair the short supplied replays with synthetic cases for changed constraints, sold inventory, explicit refusal, and post-tool failure. The supplied chats establish examples of friction rather than its prevalence.
+
+In a future pilot, select the test cohort before exposure, such as buyer leads that reach the marketplace chat with an expressed interest in finding or viewing a bike. Compare seven-day confirmed viewing rate with the existing workflow using all eligible leads in their assigned groups. Track confirmed-viewing attendance, blocked actions, and operations review volume alongside it. A product uplift claim needs real outcomes and adequate data.
+
+| Priority | Question for the assignment owner or marketplace team | Decision it informs |
+|---|---|---|
+| 1 | Where do leads drop between listing discovery, seller contact and attending a viewing, and which events already exist? | Primary milestone and baseline |
+| 2 | Which listing and paperwork fields are verified, and who owns review? | Criteria and ownership for D05 and R9 |
+| 3 | How are channel consent, offers and viewing confirmation handled today? | Tool permissions and terminology |
+| 4 | What would buyers and sellers find most annoying about assisted chat? | Question budget, disclosure rules and handling of silence |
+
+**Presentation takeaway:** The three examples prompted a refinement from “help book a viewing” to “help a lead take a qualified next step toward viewing.” Show which step the agent chooses for each conversation, why it is justified at that moment, and where the prototype deliberately waits for evidence or agreement.
+
+## 8. Nov 28 — accepted facilitator role and proposed MVP contract
+
+### Accepted role and rationale
+
+**D10 — Accepted by the candidate.** One marketplace assistant helps a buyer find a suitable bike, connect directly with a seller, and coordinate steps such as clarifying information and booking a viewing. Direct buyer–seller communication is supported. The assistant's participation should reduce identifiable work or resolve a specific blocker.
+
+**Evidence from the brief.** The agent helps both sides communicate and performs actions intended to improve deal outcomes. The supplied create_chat_bridge tool makes connection an available action. Sample c3 explicitly contains seller resistance to an intermediary.
+
+**Why this role.** Search, context retention, information lookup and appointment coordination can save effort. Each intervention should have a purpose. Seller resistance calls for understanding the desired interaction and offering a suitable channel.
+
+**Options explored.** A mandatory relay would make the agent responsible for passing every message. A listing assistant would focus on discovery. The accepted facilitator role supports discovery and assistance during direct conversation.
+
+**Relationship to previous entries.** D10 refines the role language in D01 and D07. Booking remains a proposed outcome milestone. Earlier assumptions about private pre-connection channels and automatic paperwork holds remain provisional. The brief does not establish channel visibility or an operating review policy.
+
+### Proposed scope for the three-day prototype
+
+The following entries are an assistant-selected working proposal for discussion. The candidate has confirmed D10. Further implementation choices below await candidate review.
+
+**D11 — Proposed product boundary.** Support a purchase request from discovery through a confirmed viewing, including the three supplied objection patterns. Ingest historical JSONL and accept new role-labeled messages through the same processing workflow. Preserve a direct conversation after connection. Respond to questions, requests and relevant unresolved tasks with audience-specific messages and tool actions.
+
+**D12 — Proposed unit of tracking.** One lead represents one buyer purchase request. Each supplied conversation_id maps to a separate lead in the demo. A lead can retain several candidates and one active listing interaction at a time. Listing-specific seller facts, review issues, channel IDs and viewing proposals retain their listing association. Switching the active listing preserves prior records and scopes pending confirmations to the correct listing.
+
+**D13 — Proposed communication model.** Before connection, the assistant can converse with either participant through a role-specific input. After a bridge exists, the buyer and seller can converse directly in the shared channel. Each event and outbound response has a channel and audience. An existing conversation can already have a bridge. Fixture metadata declares this. A mixed-role historical log by itself establishes neither a public channel nor permission to expose earlier private messages. The application delivers the assistant response as part of its turn handling.
+
+| Capability | MVP behavior | Acceptance evidence |
+|---|---|---|
+| Normalize and reconstruct | Parse timestamps and roles, use trusted fixture IDs, process prefixes in order | c1–c3 replay without future-turn leakage. Historical assistant messages preserve context while actions require observed tool results. |
+| Capture and remember needs | Store target budget, explicit cap, location, preferences, missing information and source-linked facts | c1 keeps the buyer cap at 26M and seller ask at 32M. Later messages update the appropriate field. |
+| Match and compare | Search using known constraints, check detail and explain fit or missing evidence | Return budget-compliant candidates. Preserve the meaning of qualitative preferences such as low ODO. Ask about relaxation when results are empty. |
+| Clarify blockers | Identify the information needed for a decision and direct a concise question to its owner | Ask about transfer timing when it affects c2. Clarify the seller's channel objection in c3. |
+| Support price discussion | Explain the gap, ask about flexibility and communicate a participant-approved proposal | In c1, represent actual positions and source every offer. A seller-facing message respects private-message visibility. |
+| Connect participants | Create or reuse a listing-specific buyer–seller channel after agreement | Known buyer, seller and listing IDs plus recorded agreement. Repeat requests return the existing bridge. |
+| Coordinate a viewing | Collect and confirm an exact proposal, then call the booking tool | Both parties confirm the same listing, timezone-aware time and place. A changed proposal invalidates affected confirmation. One successful booking per idempotency key. |
+| Detect and route exceptions | Create a durable local handoff event with issue, evidence, scope and pending status | c2 produces an actionable paperwork review when unresolved. A designated pending paperwork issue holds booking for that listing under the proposed demo policy. A reviewer action is recorded separately. |
+| Observe and improve | Store state transitions, decisions, tool outcomes and explicit feedback | Reproduce a decision trace and score eight supplied checkpoints plus labeled synthetic end-to-end and failure cases. |
+
+**Proposed scope after this MVP.** Autonomous counteroffers and transactions, payments or deposits, real document verification, external messaging integrations, simultaneous negotiation across many sellers, autonomous timed follow-ups, and self-service booking cancellation or rescheduling. Requests in these areas receive an honest capability explanation or an appropriate handoff. Feedback can record an externally reported sale or attendance outcome.
+
+### Five tools supplied in the assignment
+
+These retain the brief's names and arguments. Additional validation, idempotency and persistence belong in the local adapter.
+
+| Tool from brief | When to use | Required context and conditions | Mock result and failure behavior |
+|---|---|---|---|
+| search_listings(query) | Discover suitable bikes, search after changed needs, or seek alternatives | Query supports brand, model, year_range, price_range, location and keywords. Use known values and supported filters. Explicit hard constraints remain binding. Qualitative requirements are explained when the API cannot enforce them. | Listing summaries, including IDs, price and availability. Empty results prompt a useful alternative or clarification. |
+| get_listing_detail(listing_id) | Resolve an identified listing, answer a detail question or refresh before commitment | Listing ID from trusted metadata or a search response. | Detail fields and declared verification/freshness metadata in the fixture. Unknown information remains unknown. Sold or unavailable status changes the next action. |
+| create_chat_bridge(buyer_id, seller_id, listing_id) | Open the channel the participants agreed to use | Trusted participant/listing association and channel agreement. Check for an existing bridge first. | channel_id. The local adapter deduplicates by participant/listing tuple. Failure leaves the connection pending. |
+| book_appointment(channel_id, time, place) | Commit a mutually confirmed viewing proposal | Existing channel, current listing available, exact time/place with timezone and confirmation from both sides. Proposed demo review holds must be resolved. Adapter binds call to a versioned proposal. | Status and booking ID. An existing booking is reused. Timeout remains uncertain until reconciled against the mock tool's durable record. |
+| log_event(conversation_id, event) | Persist messages, decisions, tool calls/results, state changes, handoffs and feedback | Use USER_MESSAGE, AGENT_ACTION, TOOL_CALL, TOOL_RESULT, STATE_UPDATE, ESCALATION, HANDOFF and FEEDBACK. Include relevant actor, listing, proposal and correlation IDs. | event_id from durable storage. The runtime records audit events consistently. A HANDOFF stores a pending local review item for the demo. |
+
+**D14 — Proposed tool boundary.** Keep the five supplied tool contracts. Parsing, memory retrieval, summary updates, constraint checks, recipient handling and state persistence are internal application functions. The runtime invokes log_event automatically at relevant points so trace completeness is consistent. Human escalation uses durable HANDOFF/ESCALATION events that can be inspected in the local review view. An outbound staff notification or completed review needs its own observed result.
+
+**Proposed demo policy for paperwork.** A seller-reported unresolved transfer issue is recorded with its source. Check available listing detail and ask about buyer timing when relevant. When material information remains unresolved, enqueue review and hold this listing's booking pending a recorded review resolution. Candidate alternatives remain eligible. This is a chosen prototype policy.
+
+### Proposed proof and presentation sequence
+
+1. State the accepted role and explain why participants retain direct communication.
+2. Replay c1 to show source-linked constraints, price-gap handling and alternative search.
+3. Replay c2 and c3 to show an actionable review and a channel preference handled respectfully.
+4. Run one labeled synthetic journey from search through bridge to confirmed viewing.
+5. Repeat a booking confirmation and simulate a failed tool response to inspect consistency.
+6. Show actual replay scores, an observed failure and the iteration it prompted when available.
+
+**Current evidence status.** D10 is accepted. D11–D14, the capability matrix and operating policies are proposals recorded for the next discussion. The design is documented and implementation and evaluation are pending.
+
+## 9. Nov 28 — simplify the MVP while covering the brief
+
+**D15 — Accepted product constraint.** The candidate wants a simple MVP covering the assignment's technical requirements and demonstrating product judgment. Use this constraint to prioritize a small runnable product and observable behavior.
+
+**D16 — Recommended implementation scope.** Keep the accepted marketplace facilitator role. Deliver one chat interface, one model-driven agent, five mocked tools, local persistence and a small replay evaluation. This section refines the section 8 implementation proposal. The candidate has confirmed the simplicity constraint. The concrete design below is the assistant's recommendation.
+
+### Small product and user journey
+
+Use one lightweight local chat screen with a buyer/seller role selector for demo input. Display listings in a small readable result list and provide a collapsible state/event view for reviewer inspection. The role selector simulates authenticated participants. Seeded metadata provides participant and listing IDs and declares channel visibility. For supplied historical logs, show the mixed-role transcript as an imported demo fixture with its visibility assumption labeled.
+
+The core journey is finding a suitable bike, discussing one selected listing, connecting both parties and confirming a viewing. The same chat handles price mismatch, unresolved paperwork and channel refusal. Responses identify their intended audience. Once a shared bridge exists, both parties can communicate in it directly and invoke assistance.
+
+### Technical design
+
+- Use one model-driven agent to extract facts and propose the next response or supplied tool action. A compact turn loop executes the action, consumes the tool result and finishes the response. A bounded turn limit handles repeated tool failures.
+- Use simple backend checks for trusted IDs, known hard constraints, participant agreement and current booking proposal. Persist tool results before reporting completed actions. The bridge and booking mocks deduplicate repeated calls.
+- Use SQLite with a messages table, a lead state JSON record and an events table. One conversation_id maps to one lead in the MVP. Each lead has one active listing, with its associated seller and channel. A listing change clears listing-specific pending confirmations and retains history in messages/events.
+- State includes participants, stage, buyer constraints, active listing, open questions, risks, pending confirmations, next action with reason and evidence, and a rolling summary. Relevant fact values retain message sources and whether they are participant-reported or supplied as verified fixture data.
+- Treat saved state fields as structured memory. Provide state, summary and recent messages as context. Compact older messages into the rolling summary when a fixed history window is exceeded. Raw messages remain available for audit. Source-linked facts and pending commitments stay in state.
+- Keep event logging automatic and durable. Store tool history in events and return references from state as needed. A HANDOFF event is a pending local review record with issue and evidence. The demo exposes it in the event view.
+
+### Four visible behaviors
+
+| Behavior | Product judgment to demonstrate | Tool coverage |
+|---|---|---|
+| Understand needs and find bikes | Search once enough useful constraints are known. Ask one focused question when it changes the action. Suggest a few fitting options and explain any uncertainty. | search_listings, get_listing_detail |
+| Handle a blocker | Keep buyer and seller price positions distinct. Acknowledge an information gap, clarify it or log a handoff. A channel refusal is respected. | get_listing_detail, log_event |
+| Connect and arrange a viewing | Use trusted IDs and agreed channel. Confirm the same time/place with both participants, then report the observed result. | create_chat_bridge, book_appointment |
+| Remember and make decisions inspectable | Carry an updated budget into later turns, retain an unresolved issue and show a concise decision reason. | log_event and internal state/memory |
+
+### Minimal evaluation and feedback
+
+Select eight supplied-log prefixes across c1, c2 and c3. Define expected state fields and allowed next actions before scoring. Analyze actual outcomes at those checkpoints to meet the brief's 5–10 example analysis requirement. Keep a short report with state correctness, next-action correctness and relevant tool-argument/commitment failures as counts.
+
+Add one labeled synthetic happy path through booking, one duplicate booking confirmation and one tool failure variant. Exercise a changed constraint and summary compaction in an additional replay sequence. The technical checks can share the same small fixture suite.
+
+Collect feedback through one simple input tied to the last turn, recording an optional correction and outcome such as booked, closed or dropped when reported. Save context/state references, action and outcome with the FEEDBACK event. Use an observed issue or explicit feedback to update a prompt example or behavior rule and rerun the same suite. Report the result honestly when the change yields no improvement.
+
+A model baseline comparison is optional for this timebox. If included, use the same model, tools and validation and explain its context access. The required evaluation can be demonstrated through labeled replay and one measured iteration. Business conversion impact remains a proposed pilot question.
+
+### Implementation priority and handoff
+
+Start with chat through state and search, add bridge and booking, then run the supplied objection cases and replay suite. Keep the state/event inspector small. Finish with a clean setup run and a short presentation.
+
+Deliver a README containing the problem hypothesis, scope, assumptions, architecture, memory strategy, metrics, failure examples and iteration. Provide JSON state/tool schemas and local run commands with fixture data. State clearly that marketplace APIs, participant identity, listing verification and staff review are simulated.
+
+**Presentation decision:** Explain the simplification as prioritizing a complete, inspectable journey within the three-day timebox. Show one evidence-backed product judgment such as preserving the buyer's revised budget, finding an alternative after a price gap, or asking fewer repeated questions.
+
+**Status:** Documentation updated. No application code, replay scores or outcome measurements have been produced in this conversation.
+
+## 10. Bootstrap and observed implementation (2026-11-29)
+
+**Question:** How to proceed from the original plan-only directory? **Decision:** Use the owner's supplied `VuCarAgent_Context.zip` as the authoritative bootstrap context; extract the unchanged 17-message JSONL and synthetic fixture metadata. The archive explicitly authorizes a from-scratch implementation.
+
+**Implemented:** Python/LangGraph state flow, SQLite event/lead/bridge/booking tables, seeded listings, five mock tool functions, Streamlit shell, eight checkpoint replay cases, schema exports and offline tests. Bridge/booking IDs are deterministic and backed by SQLite unique keys. Listing data and participant identities not present in the transcript are explicitly synthetic.
+
+**Observed:** Five deterministic tests pass and all eight replay prefixes execute. See `eval/report.md` for cases, defects and limits. A routing loop found during replay was fixed by clearing the tool request after execution. No live OpenAI call was attempted; the current action policy is deterministic and the live adapter is pending. Thus the implementation is a runnable offline MVP skeleton, not completion of live-model acceptance criteria.
+
+
+## 11. DeepSeek live-model adapter (2026-11-29)
+
+**Decision:** Use the OpenAI Python SDK against DeepSeek's documented OpenAI-compatible Chat Completions endpoint, with `DEEPSEEK_MODEL` defaulting to `deepseek-flash`. The live model may request fixture search, listing detail or local handoff; backend search enforces the reported buyer budget. Credentials load from `.env` only when absent from the shell and `.env` is ignored by Git. Without credentials, the deterministic offline mode remains available.
+
+**Verification:** Adapter tests use a fake client; 7 tests pass and the Streamlit health endpoint responds. The workspace did not contain `.env`, so the API key was not available and no real DeepSeek call was made. Full live chat and the bridge-to-booking cycle are still pending.
+
+## 12. Live DeepSeek verification and tool-call compatibility (2026-11-29)
+
+**Evidence:** The API key in the project `.env` was initially rejected with HTTP 401, then a later direct request succeeded. A graph run showed the model sometimes emitted an inline `<tool_call>` marker and provider-specific parameter names instead of the SDK tool-call object. Added non-thinking mode, a constrained parser for only the three allowed local tools, argument aliases, HCM location normalization, a no-more-tools follow-up turn and a graph recursion bound.
+
+**Result:** A fresh live graph call completed without model error, selected one listing search, and returned two seeded Honda/HCM listings under a 26M ceiling. See `eval/report.md`. Tool result was persisted only to a temporary test database. Offline tests also cover the inline marker and argument normalization.
