@@ -78,6 +78,30 @@ def visible_messages(state: dict, role: str) -> list[dict]:
     for message, _ in sorted(ordered, key=chronology):
         sender = message.get('sender')
         audience = message.get('audience')
-        if audience in {'shared_channel', 'demo_history'} or (sender == role and audience != 'shared_channel') or (sender == 'agent' and audience == role):
+        if audience == 'demo_history':
+            if sender == role:
+                visible.append(message)
+        elif audience == 'shared_channel' or sender == role or (sender == 'agent' and audience == role):
             visible.append(message)
     return visible
+
+
+def activity_items(events: list[dict], limit: int = 8) -> list[dict]:
+    """Summarize durable tool and handoff events for the reviewer strip."""
+    tool_labels = {
+        'search_listings': 'Tìm tin đăng',
+        'get_listing_detail': 'Xem chi tiết xe',
+        'create_chat_bridge': 'Tạo kênh chung',
+        'book_appointment': 'Đặt lịch xem xe',
+    }
+    items = []
+    for event in events:
+        kind = event.get('event_type')
+        payload = event.get('payload') or {}
+        if kind == 'TOOL_RESULT' and payload.get('tool') in tool_labels:
+            items.append({'label': tool_labels[payload['tool']], 'detail': payload.get('status') or 'Đã ghi nhận', 'id': event.get('id')})
+        elif kind == 'AGENT_ACTION' and str(payload.get('message_id', '')).startswith('offer-'):
+            items.append({'label': 'Chuyển đề nghị giá', 'detail': 'Đã gửi người bán', 'id': event.get('id')})
+        elif kind in {'HANDOFF', 'ESCALATION'}:
+            items.append({'label': 'Chuyển kiểm tra thủ công', 'detail': payload.get('reason') or 'Cần người xử lý', 'id': event.get('id')})
+    return items[-limit:]

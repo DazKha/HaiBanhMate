@@ -1,4 +1,4 @@
-from marketplace.ui import journey_steps, listing_cards, visible_messages, price_gap
+from marketplace.ui import journey_steps, listing_cards, visible_messages, price_gap, activity_items
 
 
 def test_journey_requires_durable_channel_and_booking():
@@ -48,5 +48,36 @@ def test_relay_message_stays_between_older_and_newer_turns():
          'text': 'relayed offer', 'timestamp': '2026-02-05T09:00:00Z'},
     ]}
     assert [item['text'] for item in visible_messages(state, 'seller')] == [
-        'offer source', 'relayed offer', 'first reply', 'newest'
+        'relayed offer', 'first reply', 'newest'
+    ]
+
+
+def test_dual_lanes_keep_private_and_historical_messages_in_own_lane():
+    state = {'recent_messages': [
+        {'sender': 'buyer', 'audience': 'demo_history', 'text': 'historical buyer'},
+        {'sender': 'seller', 'audience': 'demo_history', 'text': 'historical seller'},
+        {'sender': 'agent', 'audience': 'demo_history', 'text': 'historical agent'},
+        {'sender': 'buyer', 'audience': 'assistant', 'text': 'private buyer'},
+        {'sender': 'agent', 'audience': 'buyer', 'text': 'reply buyer'},
+        {'sender': 'seller', 'audience': 'assistant', 'text': 'private seller'},
+        {'sender': 'agent', 'audience': 'seller', 'text': 'reply seller'},
+        {'sender': 'buyer', 'audience': 'shared_channel', 'text': 'shared buyer'},
+    ]}
+    assert [m['text'] for m in visible_messages(state, 'buyer')] == [
+        'historical buyer', 'private buyer', 'reply buyer', 'shared buyer'
+    ]
+    assert [m['text'] for m in visible_messages(state, 'seller')] == [
+        'historical seller', 'private seller', 'reply seller', 'shared buyer'
+    ]
+
+
+def test_activity_strip_shows_business_actions_without_raw_message_noise():
+    events = [
+        {'id': 1, 'event_type': 'USER_MESSAGE', 'payload': {'text': 'hello'}},
+        {'id': 2, 'event_type': 'TOOL_RESULT', 'payload': {'tool': 'search_listings', 'status': 'ok', 'result': []}},
+        {'id': 3, 'event_type': 'AGENT_ACTION', 'payload': {'message_id': 'offer-1', 'text': 'Chuyển đề nghị'}},
+        {'id': 4, 'event_type': 'TOOL_RESULT', 'payload': {'tool': 'create_chat_bridge', 'status': 'ok', 'result': {'channel_id': 'ch-1'}}},
+    ]
+    assert [item['label'] for item in activity_items(events)] == [
+        'Tìm tin đăng', 'Chuyển đề nghị giá', 'Tạo kênh chung'
     ]

@@ -4,8 +4,8 @@ import marketplace.graph as graph_module
 from tests.doubles import DeterministicConversationDouble
 
 
-def send(at,text):
-    at.chat_input[0].set_value(text).run()
+def send(at,text,role='buyer'):
+    next(widget for widget in at.chat_input if widget.key == f'{role}_input').set_value(text).run()
     assert not at.exception
 
 
@@ -17,6 +17,7 @@ def test_streamlit_chat_search_selection_and_role_consented_bridge(tmp_path,monk
     at=AppTest.from_file(Path(__file__).resolve().parents[1]/'app.py',default_timeout=10).run()
     assert not at.exception
     assert at.title[0].value=='VuCar'
+    assert {widget.key for widget in at.chat_input} == {'buyer_input', 'seller_input'}
     assert any('Tìm xe' in item.value for item in at.markdown)
     send(at,'Tìm Honda tối đa 26tr ở HCM')
     runtime=at.session_state['runtime']; cid=at.session_state['conversation_id']; state=runtime.get_state(cid)
@@ -24,8 +25,7 @@ def test_streamlit_chat_search_selection_and_role_consented_bridge(tmp_path,monk
     send(at,'Mình chọn chiếc thứ hai')
     assert runtime.get_state(cid)['lead_stage']=='listing_selected'
     send(at,'Mình đồng ý mở chat trực tiếp')
-    next(widget for widget in at.selectbox if widget.label=='Đang dùng vai').select('seller').run()
-    send(at,'Mình đồng ý chat trực tiếp')
+    send(at,'Mình đồng ý chat trực tiếp',role='seller')
     state=runtime.get_state(cid)
     assert state['lead_stage']=='connected' and state['channel_id']
 
