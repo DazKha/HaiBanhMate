@@ -36,3 +36,17 @@ def test_price_gap_only_uses_observed_active_listing_price_and_budget():
     assert price_gap(state) == 'Giá đăng cao hơn ngân sách 6 triệu ₫'
     state['last_search_results'] = []
     assert price_gap(state) is None
+
+
+def test_relay_message_stays_between_older_and_newer_turns():
+    state = {'recent_messages': [
+        {'message_id': 'source', 'sender': 'buyer', 'audience': 'demo_history', 'text': 'offer source', 'timestamp': '2026-02-05T09:00:00Z'},
+        {'message_id': 'reply', 'sender': 'agent', 'audience': 'seller', 'text': 'first reply', 'timestamp': '2026-02-05T09:00:00Z'},
+        {'message_id': 'newer', 'sender': 'seller', 'audience': 'shared_channel', 'text': 'newest', 'timestamp': '2026-02-05T09:01:00Z'},
+    ], 'offer_messages': [
+        {'message_id': 'relay', 'source_message_id': 'source', 'sender': 'agent', 'audience': 'seller',
+         'text': 'relayed offer', 'timestamp': '2026-02-05T09:00:00Z'},
+    ]}
+    assert [item['text'] for item in visible_messages(state, 'seller')] == [
+        'offer source', 'relayed offer', 'first reply', 'newest'
+    ]

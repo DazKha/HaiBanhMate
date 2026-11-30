@@ -1,0 +1,86 @@
+{
+  "mode": "offline-deterministic-test-double",
+  "model": "scripted-test-double",
+  "prompt_version": "marketplace-llm-first-v1",
+  "summary_compactions": 3,
+  "proposal_seeded_by_harness": false,
+  "steps": [
+    {
+      "message_id": "m1",
+      "stage": "searching",
+      "action": "respond",
+      "tool": "search_listings",
+      "tool_status": "success",
+      "model_status": "ready"
+    },
+    {
+      "message_id": "m2",
+      "stage": "searching",
+      "action": "clarify",
+      "tool": null,
+      "tool_status": null,
+      "model_status": "ready"
+    },
+    {
+      "message_id": "m3",
+      "stage": "listing_selected",
+      "action": "respond",
+      "tool": "get_listing_detail",
+      "tool_status": "success",
+      "model_status": "ready"
+    },
+    {
+      "message_id": "m4",
+      "stage": "awaiting_channel_consent",
+      "action": "clarify",
+      "tool": null,
+      "tool_status": null,
+      "model_status": "ready"
+    },
+    {
+      "message_id": "m5",
+      "stage": "connected",
+      "action": "respond",
+      "tool": "create_chat_bridge",
+      "tool_status": "success",
+      "model_status": "ready"
+    },
+    {
+      "message_id": "m6",
+      "stage": "viewing_proposed",
+      "action": "respond",
+      "tool": "book_appointment",
+      "tool_status": "success",
+      "model_status": "ready"
+    },
+    {
+      "message_id": "m7",
+      "stage": "viewing_awaiting_confirmation",
+      "action": "clarify",
+      "tool": null,
+      "tool_status": null,
+      "model_status": "ready"
+    }
+  ],
+  "summary_status": "ready",
+  "summary_error": null,
+  "budget_vnd": 28000000,
+  "budget_source_message_id": "m2",
+  "listing_id": "LEAD19",
+  "seller_id": "seller-4",
+  "channel_id_present": true,
+  "proposal_listing_id": "LEAD19",
+  "proposal_id": "ef3e29e07c52d4750a76a7f757dd9c8dff6b61973499db563b7fe90646cd85ad",
+  "latest_confirmation_status": "refused",
+  "old_message_retrievable": true,
+  "raw_event_count": 40,
+  "recent_message_count": 2,
+  "context_has_structured_memory": true,
+  "context_has_summary": true,
+  "context_has_recent_messages": true,
+  "provider_calls": 7,
+  "latency_ms": 0,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "passed": true
+}

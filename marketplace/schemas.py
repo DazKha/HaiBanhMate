@@ -51,6 +51,21 @@ class PriceMention(StrictModel):
     source_message_id:str
     evidence_text:str
 
+class OfferInstruction(StrictModel):
+    status:Literal['authorized','considering','relay_existing']
+    amount_vnd:int|None=None
+    listing_id:str|None=None
+    source_message_id:str
+    evidence_text:str
+    amount_source_message_id:str|None=None
+
+class OfferResponse(StrictModel):
+    status:Literal['unchanged','accepted','declined','countered','acknowledged','unclear']='unchanged'
+    amount_vnd:int|None=None
+    listing_id:str|None=None
+    source_message_id:str|None=None
+    evidence_text:str=''
+
 class ListingReference(StrictModel):
     kind:Literal['none','explicit_id','model_year','model','ordinal','rejected','ambiguous']='none'
     listing_id:str|None=None
@@ -113,6 +128,8 @@ class SemanticUpdate(StrictModel):
     risk_updates:list[RiskUpdate]
     verification_requests:list[VerificationRequest]
     uncertainties:list[Uncertainty]
+    offer_instruction:OfferInstruction|None=None
+    offer_response:OfferResponse=Field(default_factory=OfferResponse)
 
 class RollingSummary(StrictModel):
     summary:str
@@ -131,8 +148,11 @@ class LeadState(TypedDict,total=False):
     proposal_updated_this_turn:bool; stale_channel_message:bool; booking_listing_id:str|None
     semantic_update:dict; semantic_status:str; semantic_error:str|None
     model_status:str; model_usage:dict; last_search_presented:list[dict]
+    demo_context_source:str
     next_best_action:dict|None
     listing_selection:dict; summary_status:str; summary_error:str; verification_requests:list[dict]
+    last_relayed_offer:dict|None; offer_result:dict|None; offer_to_relay:dict|None; offer_messages:list[dict]
+    offer_response_result:dict|None; pending_offer_candidate:dict|None; offer_candidate_this_turn:dict|None
 
 TOOL_MODELS={
  'search_listings':SearchQuery,

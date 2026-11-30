@@ -105,6 +105,31 @@ def test_tool_failure_keeps_accurate_pending_result(tmp_path):
     assert 'chưa hoàn tất' in result['last_response']
 
 
+def test_buyer_consent_waits_for_seller_without_failing_tool(tmp_path):
+    class PrematureBridgeModel(DeterministicConversationDouble):
+        def __call__(self,state):
+            if state['input']['message_id']=='m3':
+                listing=state['active_listing']['listing_id']
+                return {'reply':'Đang mở chat.','action':'create_chat_bridge','args':{'listing_id':listing}}
+            if (state.get('tool_result') or {}).get('status')=='pending':
+                return {'reply':'Đang chờ người bán đồng ý.','action':'respond'}
+            return super().__call__(state)
+
+    rt=Runtime(Storage(str(tmp_path/'consent-wait.db')),model=PrematureBridgeModel())
+    cid='consent-wait'
+    rt.invoke({'conversation_id':cid,'message_id':'m1','sender':'buyer','text':'Tìm Honda tối đa 26tr ở HCM'})
+    rt.invoke({'conversation_id':cid,'message_id':'m2','sender':'buyer','text':'Mình chọn chiếc thứ hai'})
+    state=rt.invoke({'conversation_id':cid,'message_id':'m3','sender':'buyer','text':'Mình đồng ý mở chat trực tiếp'})
+    assert state['channel_consents']['buyer']['status']=='granted'
+    assert state['channel_consents'].get('seller',{}).get('status')!='granted'
+    assert state['channel_id'] is None
+    assert state['lead_stage']=='awaiting_channel_consent'
+    assert state['tool_result']['status']=='pending'
+    assert state['next_best_action']['type']=='awaiting_seller_consent'
+    assert 'chưa hoàn tất thao tác' not in state['last_response']
+    assert rt.storage.conn.execute('SELECT 1 FROM bridges WHERE conversation_id=?',(cid,)).fetchone() is None
+
+
 def test_feedback_records_turn_action_and_state_version(tmp_path):
     rt=Runtime(Storage(str(tmp_path/'feedback.db')),model=DeterministicConversationDouble())
     state=rt.invoke({'conversation_id':'feedback','message_id':'m1','sender':'buyer','text':'Xin chào'})

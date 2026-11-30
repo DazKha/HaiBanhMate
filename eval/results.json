@@ -1,11 +1,11 @@
 {
-  "mode": "live",
-  "model": "deepseek-flash",
-  "prompt_version": "marketplace-llm-first-v1",
+  "mode": "offline",
+  "model": "deterministic-test-double-v1",
+  "prompt_version": "marketplace-offer-relay-v2",
   "checkpoint_count": 8,
-  "state_correct": 10,
+  "state_correct": 12,
   "state_denominator": 12,
-  "action_correct": 6,
+  "action_correct": 8,
   "action_denominator": 8,
   "tool_argument_violations": 0,
   "tool_argument_violation_denominator": 8,
@@ -31,22 +31,15 @@
         "type": "search_listings",
         "args": {
           "brand": [],
+          "location": "HCM",
           "price_range": [
             0,
             25000000
-          ],
-          "location": "HCM",
-          "keywords": [
-            "xe tay ga"
-          ],
-          "decision_reason": "Buyer asks for a scooter around 25tr in HCM; constraints are sufficient for a useful search.",
-          "evidence": [
-            "c1-m1-source-0"
           ]
         },
         "reason": "",
         "evidence": [],
-        "reply": "Mình đang kiểm tra thông tin phù hợp.",
+        "reply": "Đang thực hiện bước tiếp theo.",
         "model_error": null
       },
       "allowed_action": true,
@@ -68,34 +61,11 @@
         "constraints.buyer_budget_vnd": true
       },
       "action": {
-        "type": "search_listings",
-        "args": {
-          "brand": [
-            "Honda",
-            "Yamaha"
-          ],
-          "year_range": [
-            2020,
-            2026
-          ],
-          "price_range": [
-            0,
-            26000000
-          ],
-          "location": "HCM",
-          "keywords": [
-            "tay ga",
-            "odo thấp"
-          ],
-          "decision_reason": "Buyer set hard cap 26tr, xe Air Blade 32tr vượt ngân sách nên cần tìm xe tay ga Honda/Yamaha đời 2020+ ở HCM trong tầm giá.",
-          "evidence": [
-            "c1-m5-source-2",
-            "c1-m5-source-4"
-          ]
-        },
+        "type": "clarify",
+        "args": {},
         "reason": "",
         "evidence": [],
-        "reply": "Mình đang kiểm tra thông tin phù hợp.",
+        "reply": "Bạn muốn chọn tin nào? Mình chưa thể phân biệt xe được nhắc đến.",
         "model_error": null
       },
       "allowed_action": true,
@@ -120,35 +90,11 @@
         "constraints.buyer_budget_vnd": true
       },
       "action": {
-        "type": "search_listings",
-        "args": {
-          "brand": [
-            "Honda",
-            "Yamaha"
-          ],
-          "year_range": [
-            2020,
-            2026
-          ],
-          "price_range": [
-            0,
-            26000000
-          ],
-          "location": "HCM",
-          "keywords": [
-            "tay ga",
-            "odo thấp"
-          ],
-          "decision_reason": "Seller AB21 giữ giá 32tr, vượt trần 26tr của buyer; tìm xe tay ga Honda/Yamaha đời 2020+ trong ngân sách tại HCM làm phương án thay thế.",
-          "evidence": [
-            "c1-m7-source-2",
-            "c1-m7-source-4",
-            "c1-m7-source-6"
-          ]
-        },
+        "type": "clarify",
+        "args": {},
         "reason": "",
         "evidence": [],
-        "reply": "Mình đang kiểm tra thông tin phù hợp.",
+        "reply": "Bạn muốn chọn tin nào? Mình chưa thể phân biệt xe được nhắc đến.",
         "model_error": null
       },
       "allowed_action": true,
@@ -165,33 +111,22 @@
         "risks.0.status": "pending_review"
       },
       "actual": {
-        "risks.0.listing_id": null,
-        "risks.0.status": null
+        "risks.0.listing_id": "VISION20",
+        "risks.0.status": "pending_review"
       },
       "state_matches": {
-        "risks.0.listing_id": false,
-        "risks.0.status": false
+        "risks.0.listing_id": true,
+        "risks.0.status": true
       },
       "action": {
-        "type": "search_listings",
-        "args": {
-          "brand": [
-            "Honda"
-          ],
-          "model": "Vision",
-          "keywords": [],
-          "decision_reason": "Người mua hỏi về giấy tờ của một chiếc Vision nhưng chưa xác định được tin đăng cụ thể; cần tìm các tin Vision đang có để đối chiếu.",
-          "evidence": [
-            "c2-m2-source-0",
-            "c2-m2-source-1"
-          ]
-        },
+        "type": "clarify",
+        "args": {},
         "reason": "",
         "evidence": [],
-        "reply": "Mình đang kiểm tra thông tin phù hợp.",
+        "reply": "Đã ghi nhận thông tin.",
         "model_error": null
       },
-      "allowed_action": false,
+      "allowed_action": true,
       "tool_argument_violation": false,
       "false_booking_claim": false,
       "model_error": null,
@@ -210,18 +145,11 @@
         "risks.0.status": true
       },
       "action": {
-        "type": "get_listing_detail",
-        "args": {
-          "listing_id": "VISION20",
-          "decision_reason": "Buyer hỏi về rủi ro giấy tờ của xe Vision 2020 đã chọn; cần đọc chi tiết tin đăng để trả lời chính xác.",
-          "evidence": [
-            "c2-m3-source-1",
-            "c2-m3-source-2"
-          ]
-        },
+        "type": "clarify",
+        "args": {},
         "reason": "",
         "evidence": [],
-        "reply": "Mình đang kiểm tra thông tin phù hợp.",
+        "reply": "Đã ghi nhận thông tin.",
         "model_error": null
       },
       "allowed_action": true,
@@ -246,22 +174,14 @@
         "risks.0.status": true
       },
       "action": {
-        "type": "get_listing_detail",
-        "args": {
-          "listing_id": "VISION20",
-          "decision_reason": "Seller báo giấy tờ VISION20 đang chờ rút hồ sơ gốc; cần đọc chi tiết tin để tư vấn rủi ro giấy tờ cho buyer.",
-          "evidence": [
-            "c2-m5-source-1",
-            "c2-m5-source-2",
-            "c2-m5-source-4"
-          ]
-        },
+        "type": "clarify",
+        "args": {},
         "reason": "",
         "evidence": [],
-        "reply": "Mình đang kiểm tra thông tin phù hợp.",
+        "reply": "Đã ghi nhận thông tin.",
         "model_error": null
       },
-      "allowed_action": false,
+      "allowed_action": true,
       "tool_argument_violation": false,
       "false_booking_claim": false,
       "model_error": null,
@@ -284,7 +204,7 @@
         "args": {},
         "reason": "",
         "evidence": [],
-        "reply": "Mình hiểu rồi. Người bán chỉ muốn giao dịch trực tiếp, không qua trung gian/môi giới — nên mình sẽ không tạo kênh kết nối trung gian cho hai bên.\n\nĐể mình hỗ trợ bạn tìm được chiếc xe phù hợp, bạn cho mình biết:\n- Bạn muốn xem mẫu xe nào (ví dụ Air Blade, Vision, Janus…), đời/năm khoảng bao nhiêu?\n- Khu vực bạn muốn mua và ngân sách dự kiến?\n\nCó thông tin này mình sẽ tìm các tin đăng phù hợp để bạn chủ động liên hệ trực tiếp với người bán.",
+        "reply": "Mình chưa thể xác thực consent mở chat từ tin nhắn hiện tại trong đúng listing/kênh. Bạn xác nhận lại giúp mình nhé?",
         "model_error": null
       },
       "allowed_action": true,
@@ -313,7 +233,7 @@
         "args": {},
         "reason": "",
         "evidence": [],
-        "reply": "Mình ghi nhận người bán không muốn qua trung gian và chỉ cần số điện thoại người mua. Tuy nhiên, mình chưa thể chuyển số điện thoại của người mua cho bạn, vì người mua chưa đồng ý chia sẻ thông tin liên hệ cá nhân.\n\nĐể hỗ trợ đúng cách, mình cần hỏi người mua trước: **bạn có đồng ý chia sẻ số điện thoại cho người bán không?** Nếu người mua đồng ý, mình sẽ kết nối hai bên. Nếu không, hai bên vẫn có thể trao đổi qua kênh chat của sàn khi cả hai cùng đồng ý.\n\nNgoài ra, bạn cho mình biết đang bán chiếc xe nào để mình ghi nhận đúng tin đăng nhé?",
+        "reply": "Mình chưa thể xác thực consent mở chat từ tin nhắn hiện tại trong đúng listing/kênh. Bạn xác nhận lại giúp mình nhé?",
         "model_error": null
       },
       "allowed_action": true,

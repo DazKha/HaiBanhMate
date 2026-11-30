@@ -14,6 +14,8 @@ streamlit run app.py
 
 The UI lets the demo operator select buyer or seller, send role-specific messages, inspect state/events, resolve local handoffs and record feedback. After a bridge exists, the selected role can send messages to the shared simulated channel. No real marketplace messages or phone numbers are sent.
 
+The c1, c2 and c3 demo scenarios preload their source transcript as read-only context labeled **demo history**. Each scenario selection creates a unique run ID that is kept in the URL across refreshes; **Bắt đầu lượt thử mới** creates a clean isolated run. This keeps the source fixture separate from messages added while testing and from other runs. Imported mixed-role transcript is not evidence of a shared channel.
+
 ## Verify and evaluate
 
 ```bash
@@ -35,7 +37,9 @@ LangGraph's `SqliteSaver` checkpoint is the single authoritative current lead st
 
 Consent records are scoped to `(conversation_id, buyer_id, seller_id, listing_id)`; the active `channel_id` carries the same context. Switching listings detaches the old channel, clears the active proposal/confirmations and loads consent for the newly selected seller/listing. Existing bridge and booking rows remain in history. A completed booking is shown under historical bookings when the lead moves to another listing; it is not cancelled. Legacy SQLite consent rows do not contain enough information to infer a safe scope, so they are retained in `consents_legacy` and require fresh scoped consent. On first state read, a checkpoint channel without matching scoped consent is detached; its bridge remains in history.
 
-State keeps source-linked facts, budget target vs. hard cap, current listing, separate seller ask, channel consent/refusal, next action (`type`, reason, evidence), lead stage, pending proposal/confirmations and `state_version`. The raw event log retains input and assistant response/audience/channel across summary compaction. Older turns are compacted by the same LLM from the previous rolling summary and newly compacted messages; a failed summary call retains existing summary and full recent messages. Run with `MEMORY_RECENT_WINDOW=4` to exercise compaction quickly.
+## Memory strategy
+
+The app keeps three forms of memory: append-only raw SQLite events for messages/actions/results/errors; current source-linked structured facts and commitments in the LangGraph SQLite checkpoint and transactional tables; and an LLM rolling summary for older decisions and unresolved context. `Runtime.build_model_context` combines trusted current input, structured memory, summary, recent messages and cited source messages from raw logs without loading the whole event history. Current structured values override history, so an earlier budget or consent cannot replace a newer one. Summary compaction keeps raw logs intact; failures retain the old summary and full recent window for retry. See [docs/memory-strategy.md](docs/memory-strategy.md) for storage fields, retrieval behavior, two-compaction/restart checks and an end-to-end 26M-to-28M example.
 
 ## Tool and booking rules
 
@@ -48,6 +52,9 @@ State keeps source-linked facts, budget target vs. hard cap, current listing, se
 - Booking checks channel ownership, channel listing, retained channel consent, listing availability, unresolved paperwork handoffs and matching confirmations. Bridge/booking keys are stable and SQLite-unique. A retry returns an existing record; if a commit was followed by a lost response, the graph reconciles before reporting a failure.
 - A fixture with unresolved paperwork has a pending local review hold. The Streamlit inspector simulates review resolution; no external staff workflow is implemented.
 - Feedback records the turn, state version, action, correction and reported outcome.
+- A buyer's explicit, source-linked price proposal for a known available listing is relayed once as a private seller-facing message in this local demo. The proposal is stored in the `offers` table with a unique conversation/listing/amount key, so a repeat “chuyển lời” can be acknowledged without asking for the price or delivery method again. It does not change the buyer's search budget, imply seller acceptance, open a shared channel or share contact details. The seller sees the simulated message by choosing the seller role; no external message is sent. A hypothetical price or an unidentifiable listing still needs clarification.
+- Seller replies such as “okay” or “đồng ý” are attached to the currently pending offer for that listing and amount. An affirmative response closes that offer question and is recorded as seller-reported acceptance; it does not claim the sale is complete. Acknowledgment-only replies such as “đã nhận” remain pending.
+- If the assistant asks whether to relay one identified buyer offer, a short buyer confirmation such as “yes” or “đúng rồi” authorizes that exact pending relay. The buyer is not asked to confirm it again. The app retains the candidate and can recover it from the immediately preceding assistant question after a restart.
 
 Fixture facts not present in the source chat are labeled in `data/metadata.json` and `data/listings.json`. Historical mixed-role logs are treated as local operator context; their presence does not establish a shared channel or consent. See `docs/decision-log.md` for implementation decisions and `eval/report.md` for observed counts, examples and limitations.
 

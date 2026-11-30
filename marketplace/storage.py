@@ -17,7 +17,12 @@ class Storage:
         CREATE TABLE IF NOT EXISTS bookings(booking_id TEXT PRIMARY KEY,channel_id TEXT NOT NULL,conversation_id TEXT NOT NULL,listing_id TEXT NOT NULL,time TEXT NOT NULL,place TEXT NOT NULL,idem_key TEXT UNIQUE NOT NULL,status TEXT NOT NULL DEFAULT 'confirmed');
         CREATE TABLE IF NOT EXISTS handoffs(id INTEGER PRIMARY KEY,conversation_id TEXT NOT NULL,listing_id TEXT,reason TEXT NOT NULL,evidence TEXT NOT NULL,source_message_id TEXT,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT DEFAULT CURRENT_TIMESTAMP);
         CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY,conversation_id TEXT NOT NULL,turn INTEGER,state_version INTEGER,action TEXT,correction TEXT,outcome TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE IF NOT EXISTS offers(id INTEGER PRIMARY KEY,conversation_id TEXT NOT NULL,listing_id TEXT NOT NULL,amount_vnd INTEGER NOT NULL,source_message_id TEXT NOT NULL,seller_id TEXT NOT NULL,idem_key TEXT UNIQUE NOT NULL,status TEXT NOT NULL DEFAULT 'awaiting_seller',seller_response_message_id TEXT,seller_response_text TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
         ''')
+        offer_columns={row['name'] for row in self.conn.execute('PRAGMA table_info(offers)').fetchall()}
+        for name,definition in (('status',"TEXT NOT NULL DEFAULT 'awaiting_seller'"),('seller_response_message_id','TEXT'),('seller_response_text','TEXT')):
+            if name not in offer_columns:
+                self.conn.execute(f'ALTER TABLE offers ADD COLUMN {name} {definition}')
         self._migrate_consent_scope()
     def _migrate_consent_scope(self):
         """Scope legacy consent rows to their last known bridge, or archive them unused."""
@@ -42,12 +47,37 @@ class Storage:
         # Legacy consent rows have no listing or participant IDs; a bridge alone
         # cannot prove that the current row still refers to its context.
     def count(self,table):
-        if table not in {'events','bridges','bookings','confirmations','consents','proposals','handoffs','feedback'}: raise ValueError('Unsupported table')
+        if table not in {'events','bridges','bookings','confirmations','consents','proposals','handoffs','feedback','offers'}: raise ValueError('Unsupported table')
         return self.conn.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0]
+    def relay_offer(self,conversation_id,listing_id,amount_vnd,source_message_id,seller_id):
+        idem_key=f'{conversation_id}:{listing_id}:{amount_vnd}'
+        self.conn.execute('BEGIN IMMEDIATE')
+        try:
+            self.conn.execute('INSERT OR IGNORE INTO offers(conversation_id,listing_id,amount_vnd,source_message_id,seller_id,idem_key) VALUES(?,?,?,?,?,?)',
+                              (conversation_id,listing_id,amount_vnd,source_message_id,seller_id,idem_key))
+            row=self.conn.execute('SELECT * FROM offers WHERE idem_key=?',(idem_key,)).fetchone()
+            self.conn.execute('COMMIT')
+        except Exception:
+            self.conn.execute('ROLLBACK')
+            raise
+        return dict(row)
+    def latest_offer(self,conversation_id):
+        row=self.conn.execute('SELECT * FROM offers WHERE conversation_id=? ORDER BY id DESC LIMIT 1',(conversation_id,)).fetchone()
+        return dict(row) if row else None
+    def record_offer_response(self,offer_id,status,message_id,evidence_text):
+        if status not in {'seller_accepted','seller_declined','seller_countered','seller_acknowledged'}:
+            raise ValueError('Unsupported offer response')
+        cur=self.conn.execute("UPDATE offers SET status=?,seller_response_message_id=?,seller_response_text=? WHERE id=? AND status='awaiting_seller'",
+                              (status,message_id,evidence_text,offer_id))
+        row=self.conn.execute('SELECT * FROM offers WHERE id=?',(offer_id,)).fetchone()
+        return {'updated':cur.rowcount==1,'offer':dict(row) if row else None}
     def event(self,conversation_id,event_type,payload):
         return self.conn.execute('INSERT INTO events(conversation_id,event_type,payload) VALUES(?,?,?)',(conversation_id,event_type,json.dumps(payload,ensure_ascii=False,default=str))).lastrowid
     def has_message(self,conversation_id,message_id):
         return self.conn.execute("SELECT 1 FROM events WHERE conversation_id=? AND json_extract(payload,'$.message_id')=? LIMIT 1",(conversation_id,message_id)).fetchone() is not None
+    def message_by_id(self,conversation_id,message_id):
+        row=self.conn.execute("SELECT payload FROM events WHERE conversation_id=? AND event_type IN ('USER_MESSAGE','AGENT_ACTION') AND json_extract(payload,'$.message_id')=? ORDER BY id DESC LIMIT 1",(conversation_id,message_id)).fetchone()
+        return json.loads(row['payload']) if row else None
     def events(self,conversation_id):
         rows=self.conn.execute('SELECT * FROM events WHERE conversation_id=? ORDER BY id',(conversation_id,)).fetchall()
         return [{**dict(r),'payload':json.loads(r['payload'])} for r in rows]

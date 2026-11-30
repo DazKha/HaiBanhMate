@@ -1,5 +1,7 @@
 """Pure display mapping for the local Streamlit demo."""
 
+from datetime import datetime, timezone
+
 
 def journey_steps(state: dict) -> list[dict]:
     """Derive visible progress from recorded lead state, never from message text."""
@@ -52,10 +54,30 @@ def price_gap(state: dict) -> str | None:
 
 def visible_messages(state: dict, role: str) -> list[dict]:
     """Show participant-private turns only to their intended local demo role."""
+    recent = list(state.get('recent_messages') or [])
+    positions = {item.get('message_id'): index for index, item in enumerate(recent)}
+    seen = set(positions)
+    ordered = [(item, (index, 0, 0)) for index, item in enumerate(recent)]
+    for index, item in enumerate(state.get('offer_messages') or []):
+        if item.get('message_id') in seen:
+            continue
+        seen.add(item.get('message_id'))
+        source_position = positions.get(item.get('source_message_id'), len(recent) + index)
+        ordered.append((item, (source_position, 1, index)))
+
+    def chronology(entry):
+        message, position = entry
+        raw = message.get('timestamp')
+        try:
+            when = datetime.fromisoformat(raw.replace('Z', '+00:00')).astimezone(timezone.utc)
+        except (AttributeError, TypeError, ValueError):
+            when = datetime.min.replace(tzinfo=timezone.utc)
+        return when, position
+
     visible = []
-    for message in state.get('recent_messages') or []:
+    for message, _ in sorted(ordered, key=chronology):
         sender = message.get('sender')
         audience = message.get('audience')
-        if audience == 'shared_channel' or (sender == role and audience != 'shared_channel') or (sender == 'agent' and audience == role):
+        if audience in {'shared_channel', 'demo_history'} or (sender == role and audience != 'shared_channel') or (sender == 'agent' and audience == role):
             visible.append(message)
     return visible

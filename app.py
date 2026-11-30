@@ -13,91 +13,162 @@ st.set_page_config(page_title='VuCar · Demo', page_icon='🏍️', layout='wide
 
 if 'runtime' not in st.session_state:
     st.session_state.runtime = Runtime()
+SCENARIOS = ['c1', 'c2', 'c3', 'happy']
+scenario_labels = {'c1':'c1 · Hội thoại giá xe','c2':'c2 · Giấy tờ','c3':'c3 · Kết nối','happy':'Happy path'}
+
+
+def apply_url_run():
+    scenario = st.query_params.get('scenario')
+    run_id = st.query_params.get('run')
+    if scenario in SCENARIOS and run_id:
+        st.session_state.scenario = scenario
+        st.session_state.run_id = run_id
+        st.session_state.conversation_id = f'demo-{scenario}-{run_id}'
+
+
 if 'conversation_id' not in st.session_state:
-    st.session_state.conversation_id = 'demo-c1'
+    apply_url_run()
+if ('conversation_id' not in st.session_state or
+        st.session_state.get('scenario') not in SCENARIOS or
+        not st.session_state.get('run_id')):
+    st.session_state.scenario = 'c1'
+    st.session_state.run_id = uuid.uuid4().hex[:12]
+    st.session_state.conversation_id = f'demo-c1-{st.session_state.run_id}'
+    st.query_params['scenario'] = 'c1'
+    st.query_params['run'] = st.session_state.run_id
 
 runtime = st.session_state.runtime
 
 
 def choose_scenario():
-    st.session_state.conversation_id = st.session_state.scenario
+    st.session_state.run_id = uuid.uuid4().hex[:12]
+    st.session_state.conversation_id = f"demo-{st.session_state.scenario}-{st.session_state.run_id}"
+    st.query_params['scenario'] = st.session_state.scenario
+    st.query_params['run'] = st.session_state.run_id
 
-st.title('VuCar')
-st.caption('Trợ lý mua bán xe máy · Bản demo tương tác với người mua và người bán')
-header_left, header_middle, header_right = st.columns([1.2, 1.7, 1], vertical_alignment='bottom')
-with header_left:
-    st.selectbox('Kịch bản', ['demo-c1', 'demo-c2', 'demo-c3', 'demo-happy'], key='scenario', on_change=choose_scenario)
-with header_middle:
-    cid = st.text_input('Cuộc trò chuyện', key='conversation_id', help='Dùng demo-c1, demo-c2, demo-c3 hoặc một ID mới để bắt đầu.')
-with header_right:
-    st.caption('Dữ liệu, kết nối và lịch hẹn được mô phỏng tại máy này.')
 
+def start_fresh_run():
+    choose_scenario()
+
+hero_title, hero_label = st.columns([4, 1], vertical_alignment='center')
+with hero_title:
+    st.title('VuCar')
+    st.caption('Trợ lý mua bán xe máy · Trải nghiệm hành trình tìm xe đến hẹn xem')
+with hero_label:
+    st.badge('Bản demo tương tác', icon=':material/auto_awesome:', color='green')
+
+with st.container(border=True):
+    header_left, header_middle, header_right = st.columns([2, 1.15, 1.35], vertical_alignment='bottom', gap='large')
+    with header_left:
+        st.selectbox('Kịch bản', SCENARIOS,
+                     format_func=lambda value: scenario_labels[value],
+                     key='scenario', on_change=choose_scenario)
+    with header_middle:
+        st.button('Bắt đầu lượt thử mới', on_click=start_fresh_run, width='stretch', icon=':material/replay:')
+    with header_right:
+        st.caption(f"Lượt thử `{st.session_state.run_id}`")
+        st.caption('Dữ liệu và hành động được mô phỏng tại máy này.')
+
+cid = st.session_state.conversation_id
+source_cid = st.session_state.scenario
+if source_cid in {'c1', 'c2', 'c3'}:
+    runtime.ensure_demo_context(cid, source_cid)
 state = runtime.get_state(cid) or {}
 role = 'buyer'
-journey_col, chat_col, context_col = st.columns([1.2, 3.4, 1.7], gap='large')
+st.space('small')
+journey_title, journey_stage = st.columns([3, 1], vertical_alignment='center')
+with journey_title:
+    st.subheader('Hành trình mua xe')
+with journey_stage:
+    st.caption(f"Trạng thái: {state.get('lead_stage', 'new').replace('_', ' ')}")
+steps = journey_steps(state)
+with st.grid(4, min_column_width=190, gap='medium') as journey_grid:
+    for number, step in enumerate(steps, 1):
+        with journey_grid.cell():
+            with st.container(border=True, height='stretch'):
+                icon = {'done': ':material/check_circle:', 'current': ':material/radio_button_checked:', 'upcoming': ':material/radio_button_unchecked:'}[step['status']]
+                st.badge('Hoàn tất' if step['status'] == 'done' else 'Đang thực hiện' if step['status'] == 'current' else 'Sắp tới',
+                         icon=icon, color='green' if step['status'] == 'done' else 'blue' if step['status'] == 'current' else 'gray')
+                st.markdown(f"### {number:02d} · {step['label']}")
 
-with journey_col:
-    st.subheader('Hành trình')
-    for number, step in enumerate(journey_steps(state), 1):
-        symbol = {'done': '✓', 'current': '●', 'upcoming': '○'}[step['status']]
-        with st.container(border=step['status'] == 'current'):
-            st.markdown(f"**{symbol} {number:02d} · {step['label']}**")
-            if step['status'] == 'current':
-                st.caption('Bước hiện tại')
-    st.caption(f"Trạng thái lead: {state.get('lead_stage', 'new').replace('_', ' ')}")
+st.space('small')
+chat_col, context_col = st.columns([2.35, 1], gap='large')
 
 with chat_col:
     top_left, top_right = st.columns([2, 1], vertical_alignment='bottom')
     with top_left:
-        st.subheader('Trò chuyện')
+        st.subheader('Cuộc trò chuyện')
+        st.caption('Trao đổi trực tiếp với trợ lý theo từng vai trong bản demo')
     with top_right:
         role = st.selectbox('Đang dùng vai', ['buyer', 'seller'], format_func=lambda value: 'Người mua' if value == 'buyer' else 'Người bán')
-    st.caption('Chọn vai để gửi tin nhắn và xem nội dung dành cho người tham gia đó.')
-    if not state.get('recent_messages'):
-        st.info('Bắt đầu bằng nhu cầu tìm xe, câu hỏi về tin đăng hoặc đề xuất xem xe.', title='Bắt đầu cuộc trò chuyện')
-    for msg in visible_messages(state, role):
-        sender = msg.get('sender')
-        with st.chat_message('assistant' if sender == 'agent' else 'user', avatar=':material/smart_toy:' if sender == 'agent' else ':material/person:'):
-            audience = msg.get('audience')
-            label = 'Trợ lý' if sender == 'agent' else ('Người mua' if sender == 'buyer' else 'Người bán')
-            visibility = 'Kênh chung' if audience == 'shared_channel' else 'Riêng với trợ lý' if sender != 'agent' else f'Gửi cho {"người mua" if audience == "buyer" else "người bán"}'
-            st.caption(f'{label} · {visibility}')
-            st.write(msg.get('text', ''))
+    with st.container(border=True, height=530, autoscroll=True):
+        messages = visible_messages(state, role)
+        empty_state = st.empty()
+        if not messages:
+            empty_state.info('Bạn có thể bắt đầu bằng nhu cầu tìm xe, câu hỏi về tin đăng hoặc đề xuất xem xe.', title='Bắt đầu cuộc trò chuyện')
+        for msg in messages:
+            sender = msg.get('sender')
+            with st.chat_message('assistant' if sender == 'agent' else 'user', avatar=':material/smart_toy:' if sender == 'agent' else ':material/person:'):
+                audience = msg.get('audience')
+                label = 'Trợ lý' if sender == 'agent' else ('Người mua' if sender == 'buyer' else 'Người bán')
+                visibility = ('Bối cảnh lịch sử · chỉ trong demo' if audience == 'demo_history' else
+                              'Kênh chung' if audience == 'shared_channel' else
+                              'Riêng với trợ lý' if sender != 'agent' else
+                              f'Gửi cho {"người mua" if audience == "buyer" else "người bán"}')
+                st.caption(f'{label} · {visibility}')
+                st.write(msg.get('text', ''))
+        pending_turn = st.empty()
 
     cards = listing_cards(state)
     if cards:
-        st.markdown('#### Xe vừa tìm được')
-        for card in cards[:6]:
-            with st.container(border=True):
-                st.markdown(f"**{card['title']} · {card['year']}**")
-                st.write(f"{card['price']}  ·  {card['odo']}  ·  {card['location']}")
-                availability = 'Còn bán' if card['available'] is True else 'Đã bán' if card['available'] is False else 'Chưa rõ tình trạng'
-                st.caption(f"Mã tin {card['listing_id']} · {availability} · Giấy tờ: {card['paperwork']}")
-    if answer := st.chat_input(f'Nhắn với vai {"người mua" if role == "buyer" else "người bán"}…'):
-        runtime.invoke({'conversation_id': cid, 'message_id': uuid.uuid4().hex, 'sender': role,
-                        'text': answer, 'channel_id': state.get('channel_id')})
+        st.subheader('Xe phù hợp vừa tìm được')
+        with st.grid(2, gap='medium') as grid:
+            for card in cards[:6]:
+                with grid.cell():
+                    with st.container(border=True, height='stretch'):
+                        st.badge('Còn bán' if card['available'] is True else 'Đã bán' if card['available'] is False else 'Chưa rõ tình trạng',
+                                 color='green' if card['available'] is True else 'red' if card['available'] is False else 'gray')
+                        st.markdown(f"### {card['title']}")
+                        st.caption(f"Đời {card['year']} · Mã tin {card['listing_id']}")
+                        st.markdown(f"**{card['price']}**")
+                        st.write(f"ODO {card['odo']}  ·  {card['location']}")
+                        paperwork_label = {'ready': 'Sẵn sàng', 'pending_original_record': 'Đang chờ hồ sơ gốc'}.get(card['paperwork'], card['paperwork'])
+                        st.caption(f"Giấy tờ: {paperwork_label}")
+    st.caption('Lịch sử mẫu là bối cảnh demo; chỉ kênh được tạo thành công mới là chat chung.')
+    if answer := st.chat_input(f'Nhắn với vai {"người mua" if role == "buyer" else "người bán"}…', submit_mode='disable'):
+        empty_state.empty()
+        with pending_turn.container():
+            with st.chat_message('user', avatar=':material/person:'):
+                st.caption(f'{"Người mua" if role == "buyer" else "Người bán"} · Vừa gửi')
+                st.write(answer)
+            with st.chat_message('assistant', avatar=':material/smart_toy:'):
+                with st.status(':shimmer[Đang soạn câu trả lời…]', type='compact'):
+                    runtime.invoke({'conversation_id': cid, 'message_id': uuid.uuid4().hex, 'sender': role,
+                                    'text': answer, 'channel_id': state.get('channel_id')})
         st.rerun()
 
 with context_col:
-    st.subheader('Tình trạng hiện tại')
+    st.subheader('Tóm tắt lead')
+    st.caption('Thông tin và hành động được ghi nhận trong lượt thử này')
     if state.get('model_error'):
         st.warning(f"Lượt này đã lưu nhưng mô hình chưa xử lý được: {state['model_error']}", title='Cần thử lại')
     elif not runtime.model:
         st.warning('Cần cấu hình DEEPSEEK_API_KEY để xử lý tin nhắn mới.', title='Mô hình chưa sẵn sàng')
     active = state.get('active_listing') or {}
     with st.container(border=True):
-        st.caption('TIN ĐANG XEM')
+        st.badge('Tin đang trao đổi', icon=':material/two_wheeler:', color='blue')
         if active:
-            st.markdown(f"**{active.get('brand', '')} {active.get('model', '')} · {active.get('year', 'Chưa rõ')}**")
-            st.caption(f"Mã tin {active.get('listing_id', 'Chưa rõ')}")
+            st.markdown(f"### {active.get('brand', '')} {active.get('model', '')}")
+            st.write(f"Đời {active.get('year', 'Chưa rõ')} · Mã tin {active.get('listing_id', 'Chưa rõ')}")
         else:
-            st.write('Chưa chọn xe')
+            st.markdown('### Chưa chọn xe')
+            st.caption('Xe được chọn sẽ hiện ở đây sau khi người mua xác nhận.')
     if gap := price_gap(state):
         st.info(gap, title='Chênh lệch giá')
     action = state.get('next_best_action') or {}
     if action:
         with st.container(border=True):
-            st.caption('BƯỚC TIẾP THEO')
+            st.badge('Bước tiếp theo', icon=':material/arrow_forward:', color='green')
             st.write(action.get('reason') or action.get('type', 'Chưa rõ'))
     proposal = state.get('pending_proposal')
     if proposal:

@@ -336,6 +336,10 @@
       "title": "Last Search Presented",
       "type": "array"
     },
+    "demo_context_source": {
+      "title": "Demo Context Source",
+      "type": "string"
+    },
     "listing_selection": {
       "additionalProperties": true,
       "title": "Listing Selection",
@@ -356,6 +360,86 @@
       },
       "title": "Verification Requests",
       "type": "array"
+    },
+    "last_relayed_offer": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Last Relayed Offer"
+    },
+    "offer_result": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Offer Result"
+    },
+    "offer_to_relay": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Offer To Relay"
+    },
+    "offer_messages": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Offer Messages",
+      "type": "array"
+    },
+    "offer_response_result": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Offer Response Result"
+    },
+    "pending_offer_candidate": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Pending Offer Candidate"
+    },
+    "offer_candidate_this_turn": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Offer Candidate This Turn"
     }
   },
   "title": "LeadState",

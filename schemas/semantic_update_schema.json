@@ -137,6 +137,132 @@
       "title": "ListingReference",
       "type": "object"
     },
+    "OfferInstruction": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "authorized",
+            "considering",
+            "relay_existing"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "amount_vnd": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount Vnd"
+        },
+        "listing_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Listing Id"
+        },
+        "source_message_id": {
+          "title": "Source Message Id",
+          "type": "string"
+        },
+        "evidence_text": {
+          "title": "Evidence Text",
+          "type": "string"
+        },
+        "amount_source_message_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount Source Message Id"
+        }
+      },
+      "required": [
+        "status",
+        "source_message_id",
+        "evidence_text"
+      ],
+      "title": "OfferInstruction",
+      "type": "object"
+    },
+    "OfferResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "default": "unchanged",
+          "enum": [
+            "unchanged",
+            "accepted",
+            "declined",
+            "countered",
+            "acknowledged",
+            "unclear"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "amount_vnd": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount Vnd"
+        },
+        "listing_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Listing Id"
+        },
+        "source_message_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Message Id"
+        },
+        "evidence_text": {
+          "default": "",
+          "title": "Evidence Text",
+          "type": "string"
+        }
+      },
+      "title": "OfferResponse",
+      "type": "object"
+    },
     "PriceMention": {
       "additionalProperties": false,
       "properties": {
@@ -623,6 +749,20 @@
       },
       "title": "Uncertainties",
       "type": "array"
+    },
+    "offer_instruction": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OfferInstruction"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "offer_response": {
+      "$ref": "#/$defs/OfferResponse"
     }
   },
   "required": [
