@@ -130,6 +130,33 @@ def test_buyer_consent_waits_for_seller_without_failing_tool(tmp_path):
     assert rt.storage.conn.execute('SELECT 1 FROM bridges WHERE conversation_id=?',(cid,)).fetchone() is None
 
 
+def test_viewing_request_without_channel_is_saved_and_asks_for_chat_consent(tmp_path):
+    class ScheduleWithoutChannelModel(DeterministicConversationDouble):
+        def __call__(self, state):
+            if state['input']['message_id'] == 'schedule':
+                listing = state['active_listing']['listing_id']
+                return {'reply':'Đang sắp xếp lịch.','action':'book_appointment','args':{
+                    'listing_id':listing,'time':'2026-12-06T15:00:00+07:00','place':'Quận 7, TP.HCM'}}
+            return super().__call__(state)
+
+    from datetime import datetime, timezone
+    rt=Runtime(Storage(str(tmp_path/'viewing-needs-channel.db')),model=ScheduleWithoutChannelModel(),
+               clock=lambda:datetime(2026,12,1,tzinfo=timezone.utc))
+    cid='viewing-needs-channel'
+    rt.invoke({'conversation_id':cid,'message_id':'search','sender':'buyer','text':'Tìm Honda tối đa 32tr ở HCM'})
+    rt.invoke({'conversation_id':cid,'message_id':'select','sender':'buyer','text':'Mình chọn Air Blade 2021'})
+    state=rt.invoke({'conversation_id':cid,'message_id':'schedule','sender':'buyer',
+                      'text':'Chiều thứ Bảy 6/12 khoảng 15h, tại quận 7, TP.HCM'})
+    assert state['tool_result']['status']=='pending'
+    assert state['pending_proposal']['time']=='2026-12-06T15:00:00+07:00'
+    assert state.get('booking_id') is None
+    assert 'đồng ý mở chat' in state['last_response']
+    assert state['channel_id'] is None
+    assert state['booking_status']=='pending_channel_consent'
+    assert rt.storage.count('bookings')==0
+    rt.close()
+
+
 def test_feedback_records_turn_action_and_state_version(tmp_path):
     rt=Runtime(Storage(str(tmp_path/'feedback.db')),model=DeterministicConversationDouble())
     state=rt.invoke({'conversation_id':'feedback','message_id':'m1','sender':'buyer','text':'Xin chào'})

@@ -1,8 +1,8 @@
 # Evaluation report
 
-## Current verification — 2026-12-01, working branch `implementation`, prompt `marketplace-offer-relay-v3`
+## Current verification — 2026-12-01, working branch `implementation`, prompt `marketplace-offer-relay-v4`
 
-The following is the current run. Sections below this one are **historical results from earlier commits and prompt versions**, including the 2026-11-29 `marketplace-llm-first-v1` run; their counts are not current evidence.
+The initial table below records the complete verification at `marketplace-offer-relay-v3`. The viewing-without-channel correction was added afterward and has its own focused regression result below. Sections after this one are **historical results from earlier commits and prompt versions**, including the 2026-11-29 `marketplace-llm-first-v1` run; their counts are not current evidence.
 
 | Track | Current result |
 |---|---|
@@ -21,6 +21,10 @@ The SQLite failure was reproduced as `SQLITE_BUSY_SNAPSHOT`: a deferred savepoin
 Offer interpretation is now model-proposed structured data with backend source/actor/listing/candidate validation. The old production affirmative vocabulary, amount regex recovery and question-text heuristic are removed. A typed pending candidate preserves the exact proposed amount and question reference across restart/compaction, so a 26M search budget cannot be recovered as a 30M offer. Seller acknowledgment leaves the offer open for a later scoped accept/decline/counter; each applicable response creates a buyer-facing local notice once. Keyword search now uses accent/case-normalized matching over actual listing fields with AND semantics; an unknown keyword returns no results.
 
 The unseeded live journey remains variable: a successful second run does not erase the first no-booking result. This is an action/interpretation limitation of the live model, not evidence that the backend booked without confirmation. The current deterministic suite covers the backend guards, including stale/wrong-listing replies, duplicate responses, failed semantic transactions, restart and compaction.
+
+### Follow-up: viewing request before channel consent
+
+The recorded `demo-c1-c9614a574e24` attempt failed at the channel precondition: the model called `book_appointment` before a current listing channel existed. The runtime now keeps a valid time/place proposal as pending, asks the buyer for explicit consent to open direct chat (or reports that seller consent is pending), and does not create a booking. Once both consents exist, the channel can be created; both participants must still confirm the same proposal. `tests/test_graph.py` passed **15/15** and the full offline suite passed **98/98** once (6.13s). The three consecutive **92/92** runs and live journey outcomes above are for the preceding `marketplace-offer-relay-v3` revision. The live journey was not rerun after this follow-up change.
 
 Tested versions: Python **3.13.5**, LangGraph **1.2.24**, langgraph-checkpoint-sqlite **3.1.3**, Pydantic **2.14.4**, OpenAI SDK **2.54.0**, Streamlit **1.67.0**, pytest **8.4.2**, jsonschema **4.26.0**. Install with `requirements.txt`; model credential stays local.
 

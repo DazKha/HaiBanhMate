@@ -159,6 +159,7 @@ class LeadState(TypedDict,total=False):
     channel_context:dict; previous_channels:list[dict]; historical_bookings:list[dict]
     channel_consent_response:dict|None; confirmation_response:dict|None
     proposal_updated_this_turn:bool; stale_channel_message:bool; booking_listing_id:str|None
+    booking_status:str
     semantic_update:dict; semantic_status:str; semantic_error:str|None
     model_status:str; model_usage:dict; last_search_presented:list[dict]
     demo_context_source:str

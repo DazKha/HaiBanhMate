@@ -676,9 +676,21 @@ class Runtime:
     listing_id=args['listing_id']; active=state.get('active_listing') or {}
     if active.get('listing_id')!=listing_id: raise ValueError('Viewing listing must be the active selected listing')
     channel=state.get('channel_id'); bridge=self.tools.bridge(channel) if channel else None; context=self._active_context(state)
-    if not bridge or not context or any(bridge[k]!=context[k] for k in context): raise ValueError('Create a current listing channel before proposing a viewing')
     proposal=self.tools.set_proposal(cid,listing_id,args['time'],args['place'],mid)
-    state['pending_proposal']=proposal; state['pending_confirmations']=self._confirmation_state(cid); state['lead_stage']='viewing_proposed'
+    state['pending_proposal']=proposal; state['pending_confirmations']=self._confirmation_state(cid)
+    if not bridge or not context or any(bridge[k]!=context[k] for k in context):
+     consents=self.tools.consent_state(cid,**context) if context else {}
+     missing=[participant for participant in ('buyer','seller') if consents.get(participant,{}).get('status')!='granted']
+     if missing:
+      state['booking_status']='pending_channel_consent'; state['lead_stage']='awaiting_channel_consent'
+      state['tool_result']={'tool':name,'status':'pending','result':{'status':'awaiting_channel_consent','missing_participants':missing,'proposal_id':proposal['proposal_id']}}
+      state['next_best_action']={'type':f'awaiting_{missing[0]}_channel_consent','reason':'Đã giữ đề xuất xem xe; cần consent mở kênh hiện hành','evidence':[mid]}
+      state['last_action']=state['next_best_action']
+      self.storage.event(cid,'TOOL_RESULT',state['tool_result'])
+      return state
+     bridge_result=self.tools.create_chat_bridge(state['participants']['buyer'],active['seller_id'],listing_id,cid)
+     channel=bridge_result['channel_id']; state['channel_id']=channel; state['channel_context']=context.copy()
+    state['lead_stage']='viewing_proposed'
     if proposal['status'] in {'confirmed','booked'}:
      result=self.tools.book_appointment(channel,args['time'],args['place'],cid,listing_id)
      if result['status'] in {'confirmed','existing'}:
@@ -725,6 +737,15 @@ class Runtime:
   elif tr.get('status')=='pending' and tr.get('tool')=='create_chat_bridge':
    names=tr.get('result',{}).get('missing_participant_labels','người tham gia còn lại')
    response=f"Mình đã ghi nhận sự đồng ý của bạn. Kênh chat sẽ chờ {names} đồng ý trước khi được mở."
+   state['last_response']=response
+  elif tr.get('status')=='pending' and tr.get('tool')=='book_appointment' and (tr.get('result') or {}).get('status')=='awaiting_channel_consent':
+   missing=(tr.get('result') or {}).get('missing_participants',[])
+   proposal=state.get('pending_proposal') or {}
+   when=proposal.get('time',''); place=proposal.get('place',''); listing=proposal.get('listing_id','xe này')
+   if 'buyer' in missing:
+    response=f"Mình đã lưu đề xuất xem {listing} lúc {when} tại {place}. Để trao đổi lịch với người bán, cần mở kênh chat trực tiếp cho tin xe này. Bạn đồng ý mở chat chứ?"
+   else:
+    response=f"Mình đã lưu đề xuất xem {listing} lúc {when} tại {place}. Kênh chat đang chờ người bán đồng ý mở; lịch chưa được gửi hoặc xác nhận."
    state['last_response']=response
   candidate=state.pop('offer_candidate_this_turn',None)
   if state.get('offer_result') and state['offer_result'].get('status') in {'relayed','already_relayed'}:

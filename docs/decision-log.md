@@ -405,6 +405,14 @@ Deliver a README containing the problem hypothesis, scope, assumptions, architec
 
 **Verification:** Current prompt `marketplace-offer-relay-v3`: full offline suite passed **92/92** on each of three consecutive runs; historical replay **12/12** state fields and **8/8** actions; offline happy path booked once; memory smoke passed three compactions and restart; exported schemas matched the models. A focused live offer lifecycle passed after one observed source-reference bug was fixed. An unseeded live journey failed to book on its first attempt and booked once on its second; both outcomes are retained in `eval/report.md`. Earlier sections and their counts are historical, including the old savepoint and regex statements, which this decision supersedes.
 
+## Viewing requests before shared channel consent (2026-12-01)
+
+**Evidence:** In the `demo-c1-c9614a574e24` run, the buyer supplied a future time and place after asking to arrange a viewing. The model called `book_appointment` while the listing had no shared channel. `execute_tools` rejected it with `Create a current listing channel before proposing a viewing`; no booking was created. The UI showed a generic failure. The correct sequencing is to obtain each participant's marketplace-chat consent, open the shared channel, and then collect confirmation of the same viewing proposal.
+
+**Decision:** When an otherwise valid viewing proposal arrives without a current channel, persist the proposal and return a pending consent result. Ask the buyer for explicit consent if missing; if buyer consent exists, explain that seller consent is still required. Do not open a channel or claim the appointment is shared/booked without the relevant consents. Once a current channel exists, both sides must still confirm that exact proposal before booking. The action prompt now names this sequence, and `booking_status` is part of the exported lead-state schema.
+
+**Verification:** Added a graph regression for the screenshot sequence: a valid Dec 6 15:00 proposal for AB21 is retained, the response asks the buyer to consent to chat, the channel remains closed and there is no booking. Focused graph file: **15 passed**; full suite after this change: **98 passed**. Prompt version updated to `marketplace-offer-relay-v4`.
+
 ## 22. Display historical agent replies in the two-lane demo (2026-12-01)
 
 **Observed issue:** The source transcript labels agent messages but has no recipient. The two-lane UI hid them to avoid implying shared visibility, leaving the loaded conversation difficult to follow.

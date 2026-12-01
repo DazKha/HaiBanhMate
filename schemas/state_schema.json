@@ -310,6 +310,10 @@
       ],
       "title": "Booking Listing Id"
     },
+    "booking_status": {
+      "title": "Booking Status",
+      "type": "string"
+    },
     "semantic_update": {
       "additionalProperties": true,
       "title": "Semantic Update",
