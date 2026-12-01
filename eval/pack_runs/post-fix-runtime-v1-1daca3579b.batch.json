@@ -1,0 +1,54 @@
+{
+  "batch_id": "post-fix-runtime-v1-1daca3579b",
+  "cohort": "post_fix_runtime_v1",
+  "prompt_version": "marketplace-explicit-viewing-confirm-v5",
+  "model": "deepseek-flash",
+  "fixture_sha256": "54db2aadbdc58ab2bb4f0b2e9f56a7eb8c5b38eeef1195a26bf312398f55afa3",
+  "overall_provider_call_cap": 250,
+  "corrected_prior_attempt_calls": 130,
+  "new_attempt_calls": 41,
+  "provider_call_attempts_total": 191,
+  "remaining_budget": 59,
+  "attempts": [
+    {
+      "attempt_id": "post-fix-runtime-v1-1daca3579b-p0-all",
+      "adapter_version": 4,
+      "provider_call_attempts_recorded": 126,
+      "provider_calls_observed": 130,
+      "status": "completed_with_harness_finalization_error"
+    },
+    {
+      "attempt_id": "post-fix-runtime-v1-1daca3579b-p0-01-extra-2",
+      "adapter_version": 5,
+      "provider_call_limit": 120,
+      "provider_call_attempts": 20,
+      "provider_calls": 20,
+      "status": "completed"
+    },
+    {
+      "attempt_id": "post-fix-runtime-v1-1daca3579b-p0-01-extra-3",
+      "adapter_version": 5,
+      "provider_call_limit": 100,
+      "provider_call_attempts": 21,
+      "provider_calls": 21,
+      "status": "completed"
+    },
+    {
+      "attempt_id": "post-fix-runtime-v1-1daca3579b-p1-09-optional",
+      "label": "p1-09-optional",
+      "adapter_version": 5,
+      "provider_call_limit": 79,
+      "provider_call_attempts": 20,
+      "provider_calls": 20,
+      "status": "completed"
+    }
+  ],
+  "note": "P0-01 extra runs use adapter v5 which reattaches the shared call guard after each Runtime restart and writes absolute output paths. v5 prompt remained constant.",
+  "aggregate_provider_usage": {
+    "calls": 191,
+    "latency_ms": 381096,
+    "prompt_tokens": 1221731,
+    "completion_tokens": 53432,
+    "total_tokens": 1275163
+  }
+}

@@ -717,12 +717,15 @@ class Runtime:
     reconciled=self.tools.existing_booking(state['channel_id'],args.get('listing_id',''),args.get('time',''),args.get('place',''))
     if reconciled:
      state['booking_id']=reconciled['booking_id']; state['booking_listing_id']=args.get('listing_id'); state['booking_status']='confirmed'; state['pending_proposal']=None; state['lead_stage']='booked'; state['tool_result']={'tool':name,'status':'reconciled','result':{'booking_id':reconciled['booking_id'],'status':'existing'}}
-   if reconciled: self.storage.event(cid,'TOOL_RESULT',state['tool_result'])
+   # A reconciled action and a failed action each produce one logical result.
+   if reconciled:
+    self.storage.event(cid, 'TOOL_RESULT', state['tool_result'])
    else:
-    error=str(exc); state['tool_result']={'tool':name,'status':'failed','safe_error':error}
-    if name=='book_appointment': state['booking_status']='failed'
-    self.storage.event(cid,'TOOL_RESULT',state['tool_result'])
-   self.storage.event(cid,'TOOL_RESULT',state['tool_result'])
+    error = str(exc)
+    state['tool_result'] = {'tool': name, 'status': 'failed', 'safe_error': error}
+    if name == 'book_appointment':
+     state['booking_status'] = 'failed'
+    self.storage.event(cid, 'TOOL_RESULT', state['tool_result'])
   return state
  def _confirmation_state(self,cid):
   rows=self.storage.conn.execute('SELECT participant,proposal_id,source_message_id FROM confirmations WHERE conversation_id=?',(cid,)).fetchall()

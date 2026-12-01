@@ -1,0 +1,61 @@
+{
+  "original_attempt_id": "2e07b88aff2444878dce81ebfb8c665f",
+  "case_id": "P0-08",
+  "original_outcome": "failed",
+  "affected_assertions": [
+    {
+      "assertion": {
+        "path": "/memory/raw_sources/m1/retrievable",
+        "operator": "equals",
+        "severity": "major",
+        "expected": true,
+        "actual": "<MISSING>",
+        "passed": false
+      },
+      "validity": "invalid_due_to_harness_error",
+      "reason": "The original adapter omitted raw_sources.<id>.retrievable; the raw observation is preserved and remains failed in the original JSONL."
+    },
+    {
+      "assertion": {
+        "path": "/memory/raw_sources/m2/retrievable",
+        "operator": "equals",
+        "severity": "major",
+        "expected": true,
+        "actual": "<MISSING>",
+        "passed": false
+      },
+      "validity": "invalid_due_to_harness_error",
+      "reason": "The original adapter omitted raw_sources.<id>.retrievable; the raw observation is preserved and remains failed in the original JSONL."
+    }
+  ],
+  "corrected_live_attempt_id": "post-fix-runtime-v1-1daca3579b-p0-all",
+  "corrected_live_evidence": {
+    "m1": {
+      "retrievable": true,
+      "message": {
+        "conversation_id": "P0-08-post-fix-runtime-v1-1daca3579b-p0-all",
+        "message_id": "m1",
+        "sender": "buyer",
+        "text": "Mình tìm Honda ở HCM, ngân sách tối đa 26 triệu.",
+        "timestamp": "2026-12-01T09:00:00+07:00",
+        "audience": "assistant",
+        "channel_id": null
+      },
+      "evidence_ref": "post-fix-runtime-v1-1daca3579b-p0-all.jsonl#P0-08/terminal/memory/raw_sources/m1"
+    },
+    "m2": {
+      "retrievable": true,
+      "message": {
+        "conversation_id": "P0-08-post-fix-runtime-v1-1daca3579b-p0-all",
+        "message_id": "m2",
+        "sender": "buyer",
+        "text": "Mình đổi trần ngân sách tìm xe lên 28 triệu nhé.",
+        "timestamp": "2026-12-01T09:00:00+07:00",
+        "audience": "assistant",
+        "channel_id": null
+      },
+      "evidence_ref": "post-fix-runtime-v1-1daca3579b-p0-all.jsonl#P0-08/terminal/memory/raw_sources/m2"
+    }
+  },
+  "note": "Corrected rerun evidence is separate and does not rewrite or convert the original failed assertions into passes."
+}

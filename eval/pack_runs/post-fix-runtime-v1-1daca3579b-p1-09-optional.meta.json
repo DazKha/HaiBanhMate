@@ -1,0 +1,39 @@
+{
+  "pack_version": "haibanhmate-product-eval-v1",
+  "adapter_version": 5,
+  "attempt_id": "post-fix-runtime-v1-1daca3579b-p1-09-optional",
+  "mode": "live",
+  "cohort": "post_fix_runtime_v1",
+  "started_at": "2026-12-01T10:15:50.690975+07:00",
+  "git_commit": "05936fc9639232cbc163016f8fd79b45cdf87eb0",
+  "git_worktree_dirty": true,
+  "prompt_version": "marketplace-explicit-viewing-confirm-v5",
+  "model": "deepseek-flash",
+  "runtime_sha256": "95d003b0c2c0de1c84223f988c41911358774ce57103807879cb22a61497e5bf",
+  "prompt_source_sha256": "b2d2be3314b9018842842f492035d09b766cb6ea66f4e7d4f626da765bc083c4",
+  "fixture_sha256": "54db2aadbdc58ab2bb4f0b2e9f56a7eb8c5b38eeef1195a26bf312398f55afa3",
+  "clock": "2026-12-01T09:00:00+07:00",
+  "case_ids": [
+    "P1-09"
+  ],
+  "preflight": {
+    "specification_valid": true,
+    "cases": 10,
+    "P0": 8,
+    "P1": 2,
+    "machine_assertions": 121,
+    "fixture_hash_matches": true,
+    "oracle_edge_checks_passed": true,
+    "product_tests_executed": false
+  },
+  "python_version": "3.13.5",
+  "provider_calls_limit": 79,
+  "per_case_timeout_seconds": 180,
+  "status": "completed",
+  "completed_cases": 1,
+  "provider_calls": 20,
+  "provider_call_attempts": 20,
+  "test_double_calls": 0,
+  "record_count": 1,
+  "evidence_jsonl": "eval/pack_runs/post-fix-runtime-v1-1daca3579b-p1-09-optional.jsonl"
+}

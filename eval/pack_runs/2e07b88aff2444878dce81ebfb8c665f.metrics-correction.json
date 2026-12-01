@@ -1,0 +1,13 @@
+{
+  "attempt_id": "2e07b88aff2444878dce81ebfb8c665f",
+  "basis": "per-turn provider_stats deltas, resetting accumulator at recorded Runtime restarts",
+  "corrected_aggregate": {
+    "calls": 126,
+    "latency_ms": 260887,
+    "prompt_tokens": 792603,
+    "completion_tokens": 35012,
+    "total_tokens": 827615
+  },
+  "recorded_metadata_provider_calls": 96,
+  "note": "The baseline runner's case-level summary read only the post-restart model counter for P0-08. Step-level trace preserves the calls; corrected call total is derived from those raw step counters. Raw JSONL is unchanged."
+}

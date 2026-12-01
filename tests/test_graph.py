@@ -103,6 +103,8 @@ def test_tool_failure_keeps_accurate_pending_result(tmp_path):
     result=rt.invoke({'conversation_id':'fail','message_id':'m1','sender':'buyer','text':'Mình chọn Air Blade 2021'})
     assert result['tool_result']['status']=='failed'
     assert 'chưa hoàn tất' in result['last_response']
+    tool_results = [event for event in rt.storage.events('fail') if event['event_type'] == 'TOOL_RESULT']
+    assert len(tool_results) == 1
 
 
 def test_buyer_consent_waits_for_seller_without_failing_tool(tmp_path):

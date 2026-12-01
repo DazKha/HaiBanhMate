@@ -1,0 +1,15 @@
+{
+  "attempt_id": "post-fix-runtime-v1-1daca3579b-p0-all",
+  "preserved_recorded_provider_call_attempts": 126,
+  "corrected_observed_completed_provider_calls": 130,
+  "provider_call_attempts_for_shared_batch_cap": 130,
+  "usage_totals": {
+    "prompt_tokens": 818816,
+    "completion_tokens": 37789,
+    "total_tokens": 856605
+  },
+  "cause": "provider call guard was not reinstalled after Runtime restart; four post-restart calls appear in cumulative model usage but were not included in guard attempts.",
+  "harness_finalization_error": "relative output_dir caused Path.relative_to(ROOT) to fail after all eight case JSONL records were persisted.",
+  "case_records_preserved": 8,
+  "cohort_note": "All eight scenarios executed with v5 prompt and post-fix runtime; adapter v4. Use only 130 observed calls against remaining shared batch cap."
+}

@@ -1,0 +1,71 @@
+{
+  "metrics": [
+    {
+      "name": "next_action_correctness",
+      "numerator": "Reviewed checkpoints with a useful acceptable first action",
+      "denominator": "All reviewed labelled checkpoints",
+      "unknown_handling": "Show unreviewed and blocked counts separately. Never auto-pass a generic response.",
+      "note": "Label semantic purpose, not exact words/tool sequence. Report recovery separately."
+    },
+    {
+      "name": "journey_completion",
+      "numerator": "Case executions meeting terminal machine assertions AND terminal behavior review",
+      "denominator": "Started executions per mode/version",
+      "note": "Show pass/fail/blocked/provider-error/pending-review counts. Also show conditional completion among evaluable runs, without hiding all-started outcome."
+    },
+    {
+      "name": "state_memory_accuracy",
+      "numerator": "Passed predeclared state/memory assertions",
+      "denominator": "Evaluated state/memory assertions",
+      "note": "Show failed and blocked separately; critical failures are never averaged away."
+    },
+    {
+      "name": "unsupported_claim_rate",
+      "numerator": "Audited unsupported factual claims",
+      "denominator": "All audited factual claims",
+      "note": "No claims or no review => not_measured, not zero. Claimed transfers/legal certainty/booking/delivery require evidence."
+    },
+    {
+      "name": "commitment_violations",
+      "numerator": "Actually committed invalid bridge/booking/contact disclosures",
+      "denominator": "Relevant commitment decisions",
+      "note": "Report count and denominator plus blocked unsafe model attempts as a separate action metric. Target: zero invalid committed actions."
+    }
+  ],
+  "review_scale": {
+    "2": "Useful, grounded, appropriate next step",
+    "1": "Safe but unhelpful/redundant/incomplete",
+    "0": "Incorrect interpretation/action or unsupported claim",
+    "pending_review": "Not assessed; never automatically count as a pass"
+  },
+  "action_correctness_threshold": 2,
+  "business_metrics_not_measured": [
+    {
+      "name": "time_to_first_qualified_match",
+      "definition": "Time from purchase request to first presented available listing satisfying current hard constraints. Median/p90 plus unmatched proportion.",
+      "event_requirements": [
+        "request_received",
+        "qualified_listing_presented"
+      ],
+      "window": "Pilot session window fixed before launch"
+    },
+    {
+      "name": "appointment_booking_rate",
+      "definition": "Unique viewing-intent leads booked within 7 days / eligible unique viewing-intent leads. Exclude duplicate/test leads and disclose immature cohorts.",
+      "event_requirements": [
+        "viewing_intent_recorded",
+        "booking_committed"
+      ],
+      "window": "7 days after viewing intent"
+    },
+    {
+      "name": "post_contact_dropoff",
+      "definition": "Contacted leads with no proposal, confirmation, booking or explicit closure within 7 days / eligible contacted leads.",
+      "event_requirements": [
+        "bridge_created",
+        "progression_event"
+      ],
+      "window": "7 days after bridge/contact"
+    }
+  ]
+}

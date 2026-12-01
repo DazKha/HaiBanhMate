@@ -1,0 +1,10 @@
+{
+  "CODING_AGENT_PROMPT.md": "c772a6d968947b869cc2c1ffd8ba33c98190e589f2a0a4a3a3276900acd777b2",
+  "README.md": "9c481dba88342edaa4f15c2a71c69be0b3c09412807c02b60d16d97f99b0f742",
+  "fixtures.listings.json": "54db2aadbdc58ab2bb4f0b2e9f56a7eb8c5b38eeef1195a26bf312398f55afa3",
+  "metrics.json": "7c8737e0deafa0db8d1ffe9e45a26ca63b5af4b9823baf8b16d1d0a77a165e97",
+  "oracle.py": "71b7252b00f76fe1e40e03a1b62ed65ea85936cc7f2efaa254273aecfdb50193",
+  "scenarios.json": "5c7287a2dd794f2aafc90e2d2323245e499f4fd7ec3cf74345f1ae4b5886304c",
+  "scenarios.schema.json": "9d5557c4f2c7951a1c9b49216153de8292f73d04c2205f43e1db5713a261edce",
+  "validate_pack.py": "049c97f2eac06b5e84609f562ba5ce5795f4aa173aa0d9eb653ec9b9cd7bcbea"
+}

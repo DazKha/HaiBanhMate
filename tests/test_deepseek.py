@@ -131,3 +131,9 @@ def test_followup_uses_paired_provider_tool_call_and_result_messages():
     assert msgs[-2]['role']=='assistant' and msgs[-2]['tool_calls'][0]['id']=='call-x'
     assert msgs[-1]['role']=='tool' and msgs[-1]['tool_call_id']=='call-x'
     assert client.kwargs['parallel_tool_calls'] is False
+
+
+def test_semantic_prompt_covers_explicit_matching_viewing_confirmation():
+    from marketplace.deepseek import SEMANTIC_SYSTEM
+    assert 'Mình xác nhận xem LEAD19 ngày 5/12/2026 lúc 10:00 tại Quán cà phê A.' in SEMANTIC_SYSTEM
+    assert 'current proposal' in SEMANTIC_SYSTEM
