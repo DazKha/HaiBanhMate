@@ -88,6 +88,25 @@
       "title": "Summary",
       "type": "string"
     },
+    "summary_state_basis": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Summary State Basis"
+    },
+    "summary_included_message_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Summary Included Message Ids",
+      "type": "array"
+    },
     "recent_messages": {
       "items": {
         "additionalProperties": true,
@@ -291,6 +310,18 @@
       ],
       "title": "Confirmation Response"
     },
+    "channel_consent_signal_ignored": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Channel Consent Signal Ignored"
+    },
     "proposal_updated_this_turn": {
       "title": "Proposal Updated This Turn",
       "type": "boolean"
@@ -333,6 +364,68 @@
         }
       ],
       "title": "Semantic Error"
+    },
+    "action_receipts": {
+      "additionalProperties": true,
+      "title": "Action Receipts",
+      "type": "object"
+    },
+    "proposal_application": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Proposal Application"
+    },
+    "response_consistency": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Response Consistency"
+    },
+    "duplicate_turn": {
+      "title": "Duplicate Turn",
+      "type": "boolean"
+    },
+    "semantic_repair_used": {
+      "title": "Semantic Repair Used",
+      "type": "boolean"
+    },
+    "semantic_repair_status": {
+      "title": "Semantic Repair Status",
+      "type": "string"
+    },
+    "semantic_repair_error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Semantic Repair Error"
+    },
+    "viewing_confirmation_context": {
+      "additionalProperties": true,
+      "title": "Viewing Confirmation Context",
+      "type": "object"
+    },
+    "semantic_extraction_context": {
+      "additionalProperties": true,
+      "title": "Semantic Extraction Context",
+      "type": "object"
     },
     "model_status": {
       "title": "Model Status",
@@ -455,6 +548,122 @@
         }
       ],
       "title": "Offer Candidate This Turn"
+    },
+    "buyer_offer_response_result": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Buyer Offer Response Result"
+    },
+    "coordination_messages": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Coordination Messages",
+      "type": "array"
+    },
+    "coordination_result": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Coordination Result"
+    },
+    "coordination_responses": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Coordination Responses",
+      "type": "array"
+    },
+    "coordination_response_results": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Coordination Response Results",
+      "type": "array"
+    },
+    "coordination_outbound_this_turn": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Coordination Outbound This Turn",
+      "type": "array"
+    },
+    "personal_contact_request_result": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Personal Contact Request Result"
+    },
+    "connection_request": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Connection Request"
+    },
+    "open_channel_ready": {
+      "title": "Open Channel Ready",
+      "type": "boolean"
+    },
+    "booking_action_ready": {
+      "title": "Booking Action Ready",
+      "type": "boolean"
+    },
+    "deterministic_response": {
+      "title": "Deterministic Response",
+      "type": "boolean"
+    },
+    "current_offer": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Current Offer"
+    },
+    "current_price_agreement": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Current Price Agreement"
     }
   },
   "title": "LeadState",

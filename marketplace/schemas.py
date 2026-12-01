@@ -72,7 +72,14 @@ class PendingOfferCandidate(StrictModel):
     question_message_id:str|None=None
 
 class OfferResponse(StrictModel):
-    status:Literal['unchanged','accepted','declined','countered','acknowledged','unclear']='unchanged'
+    status:Literal['unchanged','accepted','declined','countered','acknowledged','reaffirmed','unclear']='unchanged'
+    amount_vnd:int|None=None
+    listing_id:str|None=None
+    source_message_id:str|None=None
+    evidence_text:str=''
+
+class BuyerOfferResponse(StrictModel):
+    status:Literal['unchanged','accepted_counter','declined_counter']='unchanged'
     amount_vnd:int|None=None
     listing_id:str|None=None
     source_message_id:str|None=None
@@ -127,6 +134,18 @@ class VerificationRequest(StrictModel):
     source_message_id:str
     evidence_text:str
 
+class CoordinationResponse(StrictModel):
+    """Model-matched reply to one durable coordination request."""
+    task_id:str|None=None
+    status:Literal['answered','partial','declined','ambiguous','unrelated']
+    source_message_id:str
+    evidence_text:str
+
+class PersonalContactRequest(StrictModel):
+    status:Literal['unchanged','requested']='unchanged'
+    source_message_id:str|None=None
+    evidence_text:str=''
+
 class SemanticUpdate(StrictModel):
     """LLM-proposed interpretation; every durable change is validated by Runtime."""
     intents:list[Literal['search_listings','select_listing','listing_detail','connect','viewing','price','change_budget','paperwork','pause','other']]
@@ -137,12 +156,15 @@ class SemanticUpdate(StrictModel):
     viewing_confirmation:ScopedSignal
     intermediary_preference:ScopedSignal
     personal_contact:ScopedSignal
+    personal_contact_request:PersonalContactRequest=Field(default_factory=PersonalContactRequest)
     proposal_change:ProposalChange|None
     risk_updates:list[RiskUpdate]
     verification_requests:list[VerificationRequest]
+    coordination_responses:list[CoordinationResponse]=Field(default_factory=list)
     uncertainties:list[Uncertainty]
     offer_instruction:OfferInstruction|None=None
     offer_response:OfferResponse=Field(default_factory=OfferResponse)
+    buyer_offer_response:BuyerOfferResponse=Field(default_factory=BuyerOfferResponse)
 
 class RollingSummary(StrictModel):
     summary:str
@@ -155,7 +177,8 @@ class LeadState(TypedDict,total=False):
     conversation_id:str; participants:dict; lead_stage:str; constraints:dict; active_listing:dict|None
     open_questions:list[str]; risks:list[dict]; channel_consents:dict; channel_preferences:dict
     pending_proposal:dict|None; pending_confirmations:dict; next_best_action:dict|None
-    summary:str; recent_messages:list[dict]; facts:dict; last_response:str; events:list[dict]
+    summary:str; summary_state_basis:dict|None; summary_included_message_ids:list[str]
+    recent_messages:list[dict]; facts:dict; last_response:str; events:list[dict]
     input:dict; tool_request:dict|None; search_results:list[dict]; turn:int; state_version:int
     model_error:str|None; tool_result:dict|None; model_tool_call_id:str|None; tool_rounds:int
     storage_error:str|None
@@ -163,6 +186,7 @@ class LeadState(TypedDict,total=False):
     model_tool_call:dict|None
     channel_context:dict; previous_channels:list[dict]; historical_bookings:list[dict]
     channel_consent_response:dict|None; confirmation_response:dict|None
+    channel_consent_signal_ignored:dict|None
     proposal_updated_this_turn:bool; stale_channel_message:bool; booking_listing_id:str|None
     booking_status:str
     semantic_update:dict; semantic_status:str; semantic_error:str|None
@@ -177,6 +201,12 @@ class LeadState(TypedDict,total=False):
     listing_selection:dict; summary_status:str; summary_error:str; verification_requests:list[dict]
     last_relayed_offer:dict|None; offer_result:dict|None; offer_to_relay:dict|None; offer_messages:list[dict]
     offer_response_result:dict|None; pending_offer_candidate:dict|None; offer_candidate_this_turn:dict|None
+    buyer_offer_response_result:dict|None
+    coordination_messages:list[dict]; coordination_result:dict|None; coordination_responses:list[dict]
+    coordination_response_results:list[dict]; coordination_outbound_this_turn:list[dict]
+    personal_contact_request_result:dict|None
+    connection_request:dict|None; open_channel_ready:bool; booking_action_ready:bool
+    deterministic_response:bool; current_offer:dict|None; current_price_agreement:dict|None
 
 TOOL_MODELS={
  'search_listings':SearchQuery,

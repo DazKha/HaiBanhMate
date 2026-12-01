@@ -1,5 +1,63 @@
 {
   "$defs": {
+    "BuyerOfferResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "default": "unchanged",
+          "enum": [
+            "unchanged",
+            "accepted_counter",
+            "declined_counter"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "amount_vnd": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount Vnd"
+        },
+        "listing_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Listing Id"
+        },
+        "source_message_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Message Id"
+        },
+        "evidence_text": {
+          "default": "",
+          "title": "Evidence Text",
+          "type": "string"
+        }
+      },
+      "title": "BuyerOfferResponse",
+      "type": "object"
+    },
     "ConstraintUpdate": {
       "additionalProperties": false,
       "properties": {
@@ -49,6 +107,50 @@
         "evidence_text"
       ],
       "title": "ConstraintUpdate",
+      "type": "object"
+    },
+    "CoordinationResponse": {
+      "additionalProperties": false,
+      "description": "Model-matched reply to one durable coordination request.",
+      "properties": {
+        "task_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Task Id"
+        },
+        "status": {
+          "enum": [
+            "answered",
+            "partial",
+            "declined",
+            "ambiguous",
+            "unrelated"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "source_message_id": {
+          "title": "Source Message Id",
+          "type": "string"
+        },
+        "evidence_text": {
+          "title": "Evidence Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "source_message_id",
+        "evidence_text"
+      ],
+      "title": "CoordinationResponse",
       "type": "object"
     },
     "ListingReference": {
@@ -239,6 +341,7 @@
             "declined",
             "countered",
             "acknowledged",
+            "reaffirmed",
             "unclear"
           ],
           "title": "Status",
@@ -287,6 +390,39 @@
         }
       },
       "title": "OfferResponse",
+      "type": "object"
+    },
+    "PersonalContactRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "default": "unchanged",
+          "enum": [
+            "unchanged",
+            "requested"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "source_message_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Message Id"
+        },
+        "evidence_text": {
+          "default": "",
+          "title": "Evidence Text",
+          "type": "string"
+        }
+      },
+      "title": "PersonalContactRequest",
       "type": "object"
     },
     "PriceMention": {
@@ -371,6 +507,16 @@
     "ProposalChange": {
       "additionalProperties": false,
       "properties": {
+        "operation": {
+          "enum": [
+            "propose",
+            "change",
+            "repeat",
+            "unclear"
+          ],
+          "title": "Operation",
+          "type": "string"
+        },
         "time": {
           "anyOf": [
             {
@@ -417,6 +563,7 @@
         }
       },
       "required": [
+        "operation",
         "source_message_id",
         "evidence_text"
       ],
@@ -745,6 +892,9 @@
     "personal_contact": {
       "$ref": "#/$defs/ScopedSignal"
     },
+    "personal_contact_request": {
+      "$ref": "#/$defs/PersonalContactRequest"
+    },
     "proposal_change": {
       "anyOf": [
         {
@@ -769,6 +919,13 @@
       "title": "Verification Requests",
       "type": "array"
     },
+    "coordination_responses": {
+      "items": {
+        "$ref": "#/$defs/CoordinationResponse"
+      },
+      "title": "Coordination Responses",
+      "type": "array"
+    },
     "uncertainties": {
       "items": {
         "$ref": "#/$defs/Uncertainty"
@@ -789,6 +946,9 @@
     },
     "offer_response": {
       "$ref": "#/$defs/OfferResponse"
+    },
+    "buyer_offer_response": {
+      "$ref": "#/$defs/BuyerOfferResponse"
     }
   },
   "required": [

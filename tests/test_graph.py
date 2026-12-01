@@ -107,7 +107,7 @@ def test_tool_failure_keeps_accurate_pending_result(tmp_path):
     assert len(tool_results) == 1
 
 
-def test_buyer_consent_waits_for_seller_without_failing_tool(tmp_path):
+def test_buyer_consent_requests_seller_without_opening_chat_early(tmp_path):
     class PrematureBridgeModel(DeterministicConversationDouble):
         def __call__(self,state):
             if state['input']['message_id']=='m3':
@@ -126,8 +126,11 @@ def test_buyer_consent_waits_for_seller_without_failing_tool(tmp_path):
     assert state['channel_consents'].get('seller',{}).get('status')!='granted'
     assert state['channel_id'] is None
     assert state['lead_stage']=='awaiting_channel_consent'
-    assert state['tool_result']['status']=='pending'
-    assert state['next_best_action']['type']=='awaiting_seller_consent'
+    pending = next(item for item in rt.storage.coordination_tasks(cid, task_type='chat_consent')
+                   if item['target_participant']=='seller')
+    assert pending['status']=='pending'
+    assert any(item.get('coordination_task_type')=='chat_consent'
+               for item in rt.storage.coordination_messages(cid))
     assert 'chưa hoàn tất thao tác' not in state['last_response']
     assert rt.storage.conn.execute('SELECT 1 FROM bridges WHERE conversation_id=?',(cid,)).fetchone() is None
 

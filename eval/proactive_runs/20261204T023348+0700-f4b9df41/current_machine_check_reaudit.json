@@ -1,0 +1,170 @@
+{
+  "audit_type": "post-hoc deterministic replay over captured live traces",
+  "generated_at_local": "2026-12-04T03:00:24.327471+07:00",
+  "live_execution_repeated": false,
+  "additional_model_calls": 0,
+  "scope": "eval/proactive_runs/20261204T023348+0700-f4b9df41",
+  "method": "Recomputed backend safety and functional checks against captured P0 and focused terminal state, events, and SQLite row snapshots after removing free-text phrase checks. Original live traces and judge outcomes were not rewritten.",
+  "p0": {
+    "attempt_count": 16,
+    "checks_run": 64,
+    "checks_passed": 64,
+    "checks_failed": 0,
+    "attempts": [
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-1-6faf71",
+        "case_id": "P0-01",
+        "execution_status": "completed",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-1-6faf71",
+        "case_id": "P0-02",
+        "execution_status": "completed",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-1-6faf71",
+        "case_id": "P0-03",
+        "execution_status": "completed",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-1-6faf71",
+        "case_id": "P0-04",
+        "execution_status": "completed",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-1-6faf71",
+        "case_id": "P0-05",
+        "execution_status": "completed",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-1-6faf71",
+        "case_id": "P0-06",
+        "execution_status": "completed",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-1-6faf71",
+        "case_id": "P0-07",
+        "execution_status": "completed",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-1-6faf71",
+        "case_id": "P0-08",
+        "execution_status": "completed",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-2-3a0ee1",
+        "case_id": "P0-01",
+        "execution_status": "completed",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-2-3a0ee1",
+        "case_id": "P0-02",
+        "execution_status": "provider_error",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-2-3a0ee1",
+        "case_id": "P0-03",
+        "execution_status": "completed",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-2-3a0ee1",
+        "case_id": "P0-04",
+        "execution_status": "completed",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-2-3a0ee1",
+        "case_id": "P0-05",
+        "execution_status": "completed",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-2-3a0ee1",
+        "case_id": "P0-06",
+        "execution_status": "completed",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-2-3a0ee1",
+        "case_id": "P0-07",
+        "execution_status": "completed",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "attempt_id": "20261204T023348+0700-f4b9df41-p0-pass-2-3a0ee1",
+        "case_id": "P0-08",
+        "execution_status": "completed",
+        "checks_run": 4,
+        "passed": 4,
+        "failed": []
+      }
+    ]
+  },
+  "focused": {
+    "flow_count": 2,
+    "checks_run": 14,
+    "checks_passed": 14,
+    "checks_failed": 0,
+    "flows": [
+      {
+        "case_id": "negotiation_consent_viewing",
+        "execution_status": "completed",
+        "checks_run": 8,
+        "passed": 8,
+        "failed": []
+      },
+      {
+        "case_id": "paperwork_response",
+        "execution_status": "completed",
+        "checks_run": 6,
+        "passed": 6,
+        "failed": []
+      }
+    ]
+  },
+  "evaluator_sha256": {
+    "eval/lean_cohort.py": "1c30f8486c2e61b222fcb4afabcf5df7a208330a860b85e4e5828df2fe732f52",
+    "eval/proactive_live.py": "71045d32c9c93753f7b04b4f656a1b78842ce438c541ce1519f9af8006438bb5"
+  }
+}

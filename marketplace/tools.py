@@ -165,12 +165,14 @@ class MarketplaceTools:
             self.storage.conn.execute("UPDATE proposals SET status='pending' WHERE conversation_id=?",(conversation_id,))
         self.storage.event(conversation_id,'CONFIRMATION_RESPONSE',{'participant':participant,'proposal_id':proposal_id,'status':status,'source_message_id':source_message_id})
     def create_handoff(self,conversation_id,listing_id,reason,evidence,source_message_id=None):
-        row=self.storage.conn.execute("SELECT id FROM handoffs WHERE conversation_id=? AND listing_id IS ? AND reason=? AND status='pending'",(conversation_id,listing_id,reason)).fetchone()
+        row=self.storage.conn.execute("SELECT id,reason FROM handoffs WHERE conversation_id=? AND listing_id IS ? AND status='pending' ORDER BY id LIMIT 1",(conversation_id,listing_id)).fetchone()
         if row:
             old=self.storage.conn.execute('SELECT evidence FROM handoffs WHERE id=?',(row['id'],)).fetchone(); prior=json.loads(old['evidence'])
             if not isinstance(prior,list): prior=[prior]
-            prior.append(evidence); self.storage.conn.execute('UPDATE handoffs SET evidence=? WHERE id=?',(json.dumps(prior,ensure_ascii=False),row['id']))
-            self.storage.event(conversation_id,'HANDOFF_EVIDENCE',{'handoff_id':row['id'],'evidence':evidence,'source_message_id':source_message_id})
+            appended=evidence if row['reason']==reason else {'reason':reason,'evidence':evidence,'source_message_id':source_message_id}
+            if appended not in prior:
+                prior.append(appended); self.storage.conn.execute('UPDATE handoffs SET evidence=? WHERE id=?',(json.dumps(prior,ensure_ascii=False),row['id']))
+                self.storage.event(conversation_id,'HANDOFF_EVIDENCE',{'handoff_id':row['id'],'reason':reason,'evidence':evidence,'source_message_id':source_message_id})
             return row['id']
         cur=self.storage.conn.execute('INSERT INTO handoffs(conversation_id,listing_id,reason,evidence,source_message_id) VALUES(?,?,?,?,?)',(conversation_id,listing_id,reason,json.dumps(evidence,ensure_ascii=False),source_message_id))
         self.storage.event(conversation_id,'HANDOFF',{'handoff_id':cur.lastrowid,'listing_id':listing_id,'reason':reason,'evidence':evidence,'status':'pending'})

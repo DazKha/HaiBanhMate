@@ -1,0 +1,10 @@
+{
+  "classification": "diagnostic_only",
+  "reason": "The P0 passes completed while prompt v8 was loaded, then source files changed to prompt v9 before result finalization. The harness was interrupted during focused live execution, so no judge cohort or final report was produced.",
+  "p0_completed_raw_traces": 2,
+  "p0_cases_per_pass": 8,
+  "p0_independent_judgments": 0,
+  "focused_execution": "interrupted_before_completion",
+  "included_in_final_scorecard": false,
+  "run_id": "20261204T015858+0700-9145be3c"
+}

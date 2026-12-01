@@ -1,0 +1,39 @@
+{
+  "pack_version": "haibanhmate-product-eval-v1",
+  "adapter_version": 5,
+  "attempt_id": "20261204T102951+0700-ccb95842-p0-pass-1-a1918d",
+  "mode": "live",
+  "cohort": "post_submission_proactive_coordination_v1",
+  "started_at": "2026-12-04T10:29:51.709384+07:00",
+  "git_commit": "450d65a3f47f7c3449dff4d398e416d7887d49d6",
+  "git_worktree_dirty": true,
+  "prompt_version": "marketplace-proactive-coordination-v11",
+  "model": "deepseek-flash",
+  "runtime_sha256": "1bd869695aa7d033326a6c003b6f7c93fa7bbcb83aa5093faf5de2fa8a07fe05",
+  "prompt_source_sha256": "3e113dcdea9d0b161147626cf4591feda98d6ce0dd6cf446d2c8fa0212108f44",
+  "fixture_sha256": "54db2aadbdc58ab2bb4f0b2e9f56a7eb8c5b38eeef1195a26bf312398f55afa3",
+  "clock": "2026-12-01T09:00:00+07:00",
+  "case_ids": [
+    "P0-06"
+  ],
+  "preflight": {
+    "specification_valid": true,
+    "cases": 10,
+    "P0": 8,
+    "P1": 2,
+    "machine_assertions": 121,
+    "fixture_hash_matches": true,
+    "oracle_edge_checks_passed": true,
+    "product_tests_executed": false
+  },
+  "python_version": "3.13.5",
+  "provider_calls_limit": 250,
+  "per_case_timeout_seconds": 180,
+  "status": "completed",
+  "completed_cases": 1,
+  "provider_calls": 25,
+  "provider_call_attempts": 25,
+  "test_double_calls": 0,
+  "record_count": 1,
+  "evidence_jsonl": "eval/proactive_runs/20261204T102951+0700-ccb95842/p0-pass-1/20261204T102951+0700-ccb95842-p0-pass-1-a1918d.jsonl"
+}

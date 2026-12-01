@@ -93,6 +93,21 @@ def test_summary_compaction_uses_json_output_and_accumulates_context():
     summary=agent.compact_summary('old choice',[{'sender':'buyer','text':'new open question'}],{'risks':[]})
     assert summary=='old choice; new open question'
     assert client.kwargs['response_format']=={'type':'json_object'}
+    assert client.kwargs['max_tokens']==1500
+
+
+def test_live_configuration_can_disable_automatic_invalid_output_retry():
+    from marketplace.deepseek import DeepSeekAgent
+    invalid=Obj(choices=[Obj(message=Obj(content='{"intents":[]}',tool_calls=None))])
+    client=FakeClient(invalid)
+    agent=DeepSeekAgent('unit-model','not-a-real-secret',client=client,retry_invalid_output=False)
+    try:
+        agent.extract({'actor':'buyer'})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Invalid semantic output should fail without retry')
+    assert agent.metrics['calls']==1
 
 
 def test_tool_result_followup_can_issue_valid_second_provider_tool_call():

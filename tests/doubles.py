@@ -103,6 +103,7 @@ class DeterministicConversationDouble:
         if "chat trực tiếp" in low and any(w in low for w in ("cũng được", "thì được")) and consent_status == "unchanged": consent_status = "unclear"
         data["channel_consent"] = {"status": consent_status, "object_scope": "marketplace_chat", "source_message_id": mid if consent_status != "unchanged" else None,
                                    "condition": "cần đủ giấy tờ" if consent_status == "conditional" else None, "evidence_text": text if consent_status != "unchanged" else ""}
+        if consent_status != "unchanged": data["intents"] = ["connect"]
         if consent_status == "affirmative" and not any(word in low for word in ("chat", "kênh", "nền tảng")):
             data["channel_consent"]={"status":"unclear","object_scope":"marketplace_chat","source_message_id":mid,"evidence_text":text}
         if role == "seller" and any(word in low for word in ("môi giới", "trung gian")):

@@ -74,7 +74,9 @@ def test_channel_consent_does_not_confuse_phone_refusal_or_ambiguous_ack(tmp_pat
     state = invoke(rt, cid, 'ambiguous', 'buyer', 'Chat trực tiếp cũng được')
     assert state['channel_consents'].get('buyer', {}).get('status') != 'granted'
     assert not state.get('channel_id')
-    assert 'làm rõ' in state['last_response'].lower() or 'đồng ý' in state['last_response'].lower()
+    consent_request = next(item for item in rt.storage.coordination_tasks(cid, task_type='chat_consent')
+                           if item['target_participant'] == 'buyer')
+    assert consent_request['status'] == 'pending'
 
     state = invoke(rt, cid, 'explicit-chat-no-phone', 'buyer', 'Mình đồng ý mở chat trên nền tảng, không chia sẻ số điện thoại')
     assert state['channel_consents']['buyer']['status'] == 'granted'

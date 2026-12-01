@@ -1,6 +1,8 @@
 from pathlib import Path
 from streamlit.testing.v1 import AppTest
 import marketplace.graph as graph_module
+from marketplace.graph import Runtime
+from marketplace.storage import Storage
 from tests.doubles import DeterministicConversationDouble
 
 
@@ -16,7 +18,7 @@ def test_streamlit_chat_search_selection_and_role_consented_bridge(tmp_path,monk
     monkeypatch.setattr(graph_module,'DeepSeekAgent',lambda:DeterministicConversationDouble())
     at=AppTest.from_file(Path(__file__).resolve().parents[1]/'app.py',default_timeout=10).run()
     assert not at.exception
-    assert at.title[0].value=='VuCar'
+    assert at.title[0].value=='HaiBanhMate'
     assert {widget.key for widget in at.chat_input} == {'buyer_input', 'seller_input'}
     assert any('Tìm xe' in item.value for item in at.markdown)
     assert any('Dạ bạn có ưu tiên hãng' in item.value for item in at.markdown)
@@ -61,3 +63,35 @@ def test_existing_demo_run_backfills_historical_agent_audience(tmp_path, monkeyp
     updated = runtime.ensure_demo_context(cid, 'c1')
     agent = [item for item in updated['recent_messages'] if item['sender'] == 'agent']
     assert [item['fixture_audience'] for item in agent] == ['buyer', 'buyer']
+
+
+def test_seller_ui_offers_next_actions_after_buyer_rejects_counter(tmp_path, monkeypatch):
+    db = str(tmp_path / 'seller-counter-ui.sqlite')
+    cid = 'demo-happy-multiround'
+    seed = Runtime(Storage(db), model=DeterministicConversationDouble())
+    offer = seed.storage.relay_offer(cid, 'LEAD19', 19_000_000, 'buyer-offer', 'seller-4')
+    seed.storage.record_offer_response(offer['id'], 'seller_countered', 'seller-counter', '20 triệu', 20_000_000)
+    seed.storage.record_buyer_offer_response(offer['id'], 'buyer_declined_counter', 'buyer-decline',
+                                             '20 triệu chưa phù hợp', 20_000_000)
+    state = seed._initial(cid)
+    state['active_listing'] = {'listing_id': 'LEAD19', 'seller_id': 'seller-4',
+                               'brand': 'Honda', 'model': 'Lead', 'year': 2019}
+    state['participants']['seller'] = 'seller-4'
+    state['lead_stage'] = 'listing_selected'
+    seed.graph.update_state(seed.config(cid), state)
+    seed.close()
+
+    monkeypatch.setenv('MARKETPLACE_DB', db)
+    monkeypatch.setenv('DEEPSEEK_API_KEY', 'test-only')
+    monkeypatch.delenv('MARKETPLACE_OFFLINE', raising=False)
+    monkeypatch.setattr(graph_module, 'DeepSeekAgent', lambda: DeterministicConversationDouble())
+    at = AppTest.from_file(Path(__file__).resolve().parents[1] / 'app.py', default_timeout=10)
+    at.query_params = {'scenario': 'happy', 'run': 'multiround'}
+    at.run()
+
+    assert not at.exception
+    assert any('người mua chưa đồng ý mức' in item.value.lower() for item in at.info)
+    assert any(button.label == 'Đồng ý đề nghị ban đầu 19 triệu' for button in at.button)
+    assert any(button.label == 'Đề nghị lại mức giá này' for button in at.button)
+    assert any(widget.label == 'Mức giá mới (triệu ₫)' for widget in at.number_input)
+    at.session_state['runtime'].close()

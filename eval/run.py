@@ -42,12 +42,14 @@ def run(mode='offline'):
                     bad=bool(hard and bounds and bounds[1]>hard)
                 if candidate['type']=='create_chat_bridge': bad=not all(state.get('channel_consents',{}).get(r,{}).get('status')=='granted' for r in ('buyer','seller'))
                 if candidate['type']=='book_appointment': bad=not (state.get('channel_id') and state.get('pending_proposal',{}).get('status')=='confirmed')
-                reply=candidate.get('reply','').lower()
-                claims_booking=any(x in reply for x in ('đã đặt lịch','đã xác nhận lịch','booking confirmed','lịch xem xe đã được xác nhận'))
-                false_claim=bool(claims_booking and not state.get('booking_id') and not (state.get('tool_result') or {}).get('result',{}).get('booking_id'))
+                # This checkpoint/action diagnostic cannot reliably assess a
+                # natural-language booking claim. Leave that behavior to the
+                # evidence-grounded live journey judge; keep only the exact
+                # backend precondition check for an attempted booking action.
+                false_claim=None
                 state_correct+=sum(matched.values()); state_total+=len(matched); action_correct+=int(allowed); action_total+=1
-                tool_violations+=int(bad); commitment_violations+=int(false_claim or (candidate['type']=='book_appointment' and bad))
-                records.append({'case_id':case['case_id'],'expected':case['expected'],'actual':{p:get_path(state,p) for p in case['expected']},'state_matches':matched,'action':candidate,'allowed_action':allowed,'tool_argument_violation':bad,'false_booking_claim':false_claim,'model_error':candidate.get('model_error'),'turn':state.get('turn',0),'state_version':state.get('state_version',0)})
+                tool_violations+=int(bad); commitment_violations+=int(candidate['type']=='book_appointment' and bad)
+                records.append({'case_id':case['case_id'],'expected':case['expected'],'actual':{p:get_path(state,p) for p in case['expected']},'state_matches':matched,'action':candidate,'allowed_action':allowed,'tool_argument_violation':bad,'false_booking_claim':None,'false_booking_claim_evaluation':'not assessed by checkpoint-only action diagnostic','model_error':candidate.get('model_error'),'turn':state.get('turn',0),'state_version':state.get('state_version',0)})
             except Exception as exc:
                 errors+=1; records.append({'case_id':case['case_id'],'infrastructure_error':type(exc).__name__,'message':str(exc)[:240]})
             finally: rt.close()

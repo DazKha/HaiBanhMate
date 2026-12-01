@@ -29,6 +29,8 @@ TABLES = (
     "bookings",
     "bridges",
     "offers",
+    "coordination_tasks",
+    "coordination_outbox",
     "handoffs",
     "confirmations",
     "proposals",

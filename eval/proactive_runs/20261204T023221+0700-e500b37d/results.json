@@ -1,0 +1,1647 @@
+{
+  "run_id": "20261204T023221+0700-e500b37d",
+  "execution_date_local": "2026-12-04T02:33:19.526690+07:00",
+  "source_commit_before_amend": "1e18820bb953247cbf0fc56ab8ed704dd0f6180c",
+  "source_commit_status": "working tree changes not yet amended; final commit to be recorded after verification",
+  "prompt_version": "marketplace-proactive-coordination-v10",
+  "model": "deepseek-flash",
+  "judge_model": "deepseek-v4-pro",
+  "scenario_version": "1.0.0",
+  "pack_version": "haibanhmate-product-eval-v1",
+  "attempts_per_p0_case": 2,
+  "case_ids": [
+    "P0-07"
+  ],
+  "cohort_runs": [
+    {
+      "pass": 1,
+      "attempt_id": "20261204T023221+0700-e500b37d-p0-pass-1-0e36cf",
+      "report": "eval/proactive_runs/20261204T023221+0700-e500b37d/p0-pass-1/20261204T023221+0700-e500b37d-p0-pass-1-0e36cf.report.md",
+      "metadata": "eval/proactive_runs/20261204T023221+0700-e500b37d/p0-pass-1/20261204T023221+0700-e500b37d-p0-pass-1-0e36cf.meta.json",
+      "records": "eval/proactive_runs/20261204T023221+0700-e500b37d/p0-pass-1/20261204T023221+0700-e500b37d-p0-pass-1-0e36cf.jsonl"
+    },
+    {
+      "pass": 2,
+      "attempt_id": "20261204T023221+0700-e500b37d-p0-pass-2-bbffb3",
+      "report": "eval/proactive_runs/20261204T023221+0700-e500b37d/p0-pass-2/20261204T023221+0700-e500b37d-p0-pass-2-bbffb3.report.md",
+      "metadata": "eval/proactive_runs/20261204T023221+0700-e500b37d/p0-pass-2/20261204T023221+0700-e500b37d-p0-pass-2-bbffb3.meta.json",
+      "records": "eval/proactive_runs/20261204T023221+0700-e500b37d/p0-pass-2/20261204T023221+0700-e500b37d-p0-pass-2-bbffb3.jsonl"
+    }
+  ],
+  "source_hashes": {
+    "marketplace/graph.py": "1623aeabd820a8d8e7aa6adbc1ee3e5d45f791fbcf1581a7a9e29379e41a0057",
+    "marketplace/deepseek.py": "eeb4ccdb41b38e07d745113e6a5715f3ee10dba4bdf162050f7e081d165de19e",
+    "marketplace/schemas.py": "02545f1f1c8cb2e50a0e3f0ad6480a4a6cb5319fb803bab140feee165c9f5269",
+    "marketplace/storage.py": "2462e11c46642fa1ea411a4279302c709095b6b122c55a70ddb40f599f546818",
+    "eval/pack_runner.py": "b1d32e9f3d8f717f53a6fe7fbfbfa32f99e56eae45c6aac92f7317ae1bb09255",
+    "eval/proactive_live.py": "7c4b01cfd28a7a656f3db5411e8efb26d2f67382ad6b02042fc4638a4abb73e4",
+    "HaiBanhMate_Evaluation_Pack/scenarios.json": "5c7287a2dd794f2aafc90e2d2323245e499f4fd7ec3cf74345f1ae4b5886304c",
+    "HaiBanhMate_Evaluation_Pack/fixtures.listings.json": "54db2aadbdc58ab2bb4f0b2e9f56a7eb8c5b38eeef1195a26bf312398f55afa3"
+  },
+  "isolated_database_per_attempt": true,
+  "state_seeding": false,
+  "p0_production_metrics": {
+    "journeys": 2,
+    "production_calls": 18,
+    "failed_provider_calls": 0,
+    "usage_missing_calls": 0,
+    "cost_total_usd": 0.013068912,
+    "cost_mean_per_attempt_usd": 0.006534456,
+    "latencies_seconds": [
+      14.179,
+      14.347
+    ],
+    "median_latency_seconds": 14.263,
+    "per_journey": [
+      {
+        "case_id": "P0-07",
+        "attempt_id": "20261204T023221+0700-e500b37d-p0-pass-1-0e36cf",
+        "usage": {
+          "attempted_calls": 9,
+          "successful_calls": 9,
+          "failed_calls": 0,
+          "usage_missing_calls": 0,
+          "cache_split_missing_calls": 0,
+          "prompt_tokens": 58002,
+          "completion_tokens": 2902,
+          "total_tokens": 60904,
+          "cache_hit_tokens": 26880,
+          "cache_miss_tokens": 31122,
+          "provider_latency_ms": 14066,
+          "calls": [
+            {
+              "started_at_utc": "2026-12-03T19:32:21.836030+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 2693,
+              "usage": {
+                "completion_tokens": 621,
+                "prompt_tokens": 7331,
+                "total_tokens": 7952,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 4864
+                },
+                "prompt_cache_hit_tokens": 4864,
+                "prompt_cache_miss_tokens": 2467
+              },
+              "normalized_tokens": {
+                "prompt": 7331,
+                "completion": 621,
+                "total": 7952,
+                "cache_hit": 4864,
+                "cache_miss": 2467
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:24.534943+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 734,
+              "usage": {
+                "completion_tokens": 89,
+                "prompt_tokens": 5810,
+                "total_tokens": 5899,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 2176
+                },
+                "prompt_cache_hit_tokens": 2176,
+                "prompt_cache_miss_tokens": 3634
+              },
+              "normalized_tokens": {
+                "prompt": 5810,
+                "completion": 89,
+                "total": 5899,
+                "cache_hit": 2176,
+                "cache_miss": 3634
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:25.276042+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 2235,
+              "usage": {
+                "completion_tokens": 359,
+                "prompt_tokens": 6163,
+                "total_tokens": 6522,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 2688
+                },
+                "prompt_cache_hit_tokens": 2688,
+                "prompt_cache_miss_tokens": 3475
+              },
+              "normalized_tokens": {
+                "prompt": 6163,
+                "completion": 359,
+                "total": 6522,
+                "cache_hit": 2688,
+                "cache_miss": 3475
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:27.513726+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 300,
+              "usage": {
+                "completion_tokens": 13,
+                "prompt_tokens": 815,
+                "total_tokens": 828,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 815
+              },
+              "normalized_tokens": {
+                "prompt": 815,
+                "completion": 13,
+                "total": 828,
+                "cache_hit": 0,
+                "cache_miss": 815
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:27.835732+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 2071,
+              "usage": {
+                "completion_tokens": 509,
+                "prompt_tokens": 9201,
+                "total_tokens": 9710,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 4992
+                },
+                "prompt_cache_hit_tokens": 4992,
+                "prompt_cache_miss_tokens": 4209
+              },
+              "normalized_tokens": {
+                "prompt": 9201,
+                "completion": 509,
+                "total": 9710,
+                "cache_hit": 4992,
+                "cache_miss": 4209
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:29.908910+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 1852,
+              "usage": {
+                "completion_tokens": 283,
+                "prompt_tokens": 6736,
+                "total_tokens": 7019,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 2176
+                },
+                "prompt_cache_hit_tokens": 2176,
+                "prompt_cache_miss_tokens": 4560
+              },
+              "normalized_tokens": {
+                "prompt": 6736,
+                "completion": 283,
+                "total": 7019,
+                "cache_hit": 2176,
+                "cache_miss": 4560
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:31.765886+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 463,
+              "usage": {
+                "completion_tokens": 13,
+                "prompt_tokens": 737,
+                "total_tokens": 750,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 737
+              },
+              "normalized_tokens": {
+                "prompt": 737,
+                "completion": 13,
+                "total": 750,
+                "cache_hit": 0,
+                "cache_miss": 737
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:32.244626+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 1526,
+              "usage": {
+                "completion_tokens": 420,
+                "prompt_tokens": 10039,
+                "total_tokens": 10459,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 4992
+                },
+                "prompt_cache_hit_tokens": 4992,
+                "prompt_cache_miss_tokens": 5047
+              },
+              "normalized_tokens": {
+                "prompt": 10039,
+                "completion": 420,
+                "total": 10459,
+                "cache_hit": 4992,
+                "cache_miss": 5047
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:33.798576+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 2192,
+              "usage": {
+                "completion_tokens": 595,
+                "prompt_tokens": 11170,
+                "total_tokens": 11765,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 4992
+                },
+                "prompt_cache_hit_tokens": 4992,
+                "prompt_cache_miss_tokens": 6178
+              },
+              "normalized_tokens": {
+                "prompt": 11170,
+                "completion": 595,
+                "total": 11765,
+                "cache_hit": 4992,
+                "cache_miss": 6178
+              }
+            }
+          ]
+        },
+        "cost": {
+          "estimated_or_observed_usd": 0.00649014,
+          "known_usage_calls": 9,
+          "unknown_cost_calls": 0,
+          "cache_split_estimated_calls": 0,
+          "estimate_label": "provider list-price calculation from returned token usage; unknown failed/missing-usage calls excluded; missing cache split estimated at cache-miss rate"
+        },
+        "latency_seconds": 14.179
+      },
+      {
+        "case_id": "P0-07",
+        "attempt_id": "20261204T023221+0700-e500b37d-p0-pass-2-bbffb3",
+        "usage": {
+          "attempted_calls": 9,
+          "successful_calls": 9,
+          "failed_calls": 0,
+          "usage_missing_calls": 0,
+          "cache_split_missing_calls": 0,
+          "prompt_tokens": 58074,
+          "completion_tokens": 2969,
+          "total_tokens": 61043,
+          "cache_hit_tokens": 26624,
+          "cache_miss_tokens": 31450,
+          "provider_latency_ms": 14252,
+          "calls": [
+            {
+              "started_at_utc": "2026-12-03T19:32:36.241294+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 2113,
+              "usage": {
+                "completion_tokens": 561,
+                "prompt_tokens": 7331,
+                "total_tokens": 7892,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 4864
+                },
+                "prompt_cache_hit_tokens": 4864,
+                "prompt_cache_miss_tokens": 2467
+              },
+              "normalized_tokens": {
+                "prompt": 7331,
+                "completion": 561,
+                "total": 7892,
+                "cache_hit": 4864,
+                "cache_miss": 2467
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:38.359987+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 942,
+              "usage": {
+                "completion_tokens": 106,
+                "prompt_tokens": 5630,
+                "total_tokens": 5736,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 2176
+                },
+                "prompt_cache_hit_tokens": 2176,
+                "prompt_cache_miss_tokens": 3454
+              },
+              "normalized_tokens": {
+                "prompt": 5630,
+                "completion": 106,
+                "total": 5736,
+                "cache_hit": 2176,
+                "cache_miss": 3454
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:39.308678+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 2183,
+              "usage": {
+                "completion_tokens": 388,
+                "prompt_tokens": 6111,
+                "total_tokens": 6499,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 2432
+                },
+                "prompt_cache_hit_tokens": 2432,
+                "prompt_cache_miss_tokens": 3679
+              },
+              "normalized_tokens": {
+                "prompt": 6111,
+                "completion": 388,
+                "total": 6499,
+                "cache_hit": 2432,
+                "cache_miss": 3679
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:41.495042+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 393,
+              "usage": {
+                "completion_tokens": 13,
+                "prompt_tokens": 845,
+                "total_tokens": 858,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 845
+              },
+              "normalized_tokens": {
+                "prompt": 845,
+                "completion": 13,
+                "total": 858,
+                "cache_hit": 0,
+                "cache_miss": 845
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:41.906829+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 1667,
+              "usage": {
+                "completion_tokens": 435,
+                "prompt_tokens": 9123,
+                "total_tokens": 9558,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 4992
+                },
+                "prompt_cache_hit_tokens": 4992,
+                "prompt_cache_miss_tokens": 4131
+              },
+              "normalized_tokens": {
+                "prompt": 9123,
+                "completion": 435,
+                "total": 9558,
+                "cache_hit": 4992,
+                "cache_miss": 4131
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:43.579072+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 2047,
+              "usage": {
+                "completion_tokens": 299,
+                "prompt_tokens": 6739,
+                "total_tokens": 7038,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 2176
+                },
+                "prompt_cache_hit_tokens": 2176,
+                "prompt_cache_miss_tokens": 4563
+              },
+              "normalized_tokens": {
+                "prompt": 6739,
+                "completion": 299,
+                "total": 7038,
+                "cache_hit": 2176,
+                "cache_miss": 4563
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:45.628818+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 344,
+              "usage": {
+                "completion_tokens": 13,
+                "prompt_tokens": 753,
+                "total_tokens": 766,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 753
+              },
+              "normalized_tokens": {
+                "prompt": 753,
+                "completion": 13,
+                "total": 766,
+                "cache_hit": 0,
+                "cache_miss": 753
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:45.985626+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 2184,
+              "usage": {
+                "completion_tokens": 549,
+                "prompt_tokens": 10061,
+                "total_tokens": 10610,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 4992
+                },
+                "prompt_cache_hit_tokens": 4992,
+                "prompt_cache_miss_tokens": 5069
+              },
+              "normalized_tokens": {
+                "prompt": 10061,
+                "completion": 549,
+                "total": 10610,
+                "cache_hit": 4992,
+                "cache_miss": 5069
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:32:48.188609+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 2379,
+              "usage": {
+                "completion_tokens": 605,
+                "prompt_tokens": 11481,
+                "total_tokens": 12086,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 4992
+                },
+                "prompt_cache_hit_tokens": 4992,
+                "prompt_cache_miss_tokens": 6489
+              },
+              "normalized_tokens": {
+                "prompt": 11481,
+                "completion": 605,
+                "total": 12086,
+                "cache_hit": 4992,
+                "cache_miss": 6489
+              }
+            }
+          ]
+        },
+        "cost": {
+          "estimated_or_observed_usd": 0.006578772,
+          "known_usage_calls": 9,
+          "unknown_cost_calls": 0,
+          "cache_split_estimated_calls": 0,
+          "estimate_label": "provider list-price calculation from returned token usage; unknown failed/missing-usage calls excluded; missing cache split estimated at cache-miss rate"
+        },
+        "latency_seconds": 14.347
+      }
+    ]
+  },
+  "focused_production_calls": 0,
+  "focused_production_costs": [],
+  "focused_mean_cost_per_attempt_usd": null,
+  "focused_median_latency_seconds": null,
+  "judge_usage": {
+    "attempted_calls": 3,
+    "successful_calls": 3,
+    "failed_calls": 0,
+    "usage_missing_calls": 0,
+    "cache_split_missing_calls": 0,
+    "prompt_tokens": 36038,
+    "completion_tokens": 4196,
+    "total_tokens": 40234,
+    "cache_hit_tokens": 12288,
+    "cache_miss_tokens": 23750,
+    "provider_latency_ms": 28890,
+    "calls": [
+      {
+        "started_at_utc": "2026-12-03T19:32:50.601558+00:00",
+        "pricing_period": "off_peak",
+        "model": "deepseek-v4-pro",
+        "success": true,
+        "latency_ms": 8776,
+        "usage": {
+          "completion_tokens": 1366,
+          "prompt_tokens": 11890,
+          "total_tokens": 13256,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 256
+          },
+          "prompt_cache_hit_tokens": 256,
+          "prompt_cache_miss_tokens": 11634
+        },
+        "normalized_tokens": {
+          "prompt": 11890,
+          "completion": 1366,
+          "total": 13256,
+          "cache_hit": 256,
+          "cache_miss": 11634
+        }
+      },
+      {
+        "started_at_utc": "2026-12-03T19:32:59.378557+00:00",
+        "pricing_period": "off_peak",
+        "model": "deepseek-v4-pro",
+        "success": true,
+        "latency_ms": 8356,
+        "usage": {
+          "completion_tokens": 1452,
+          "prompt_tokens": 11913,
+          "total_tokens": 13365,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 11776
+          },
+          "prompt_cache_hit_tokens": 11776,
+          "prompt_cache_miss_tokens": 137
+        },
+        "normalized_tokens": {
+          "prompt": 11913,
+          "completion": 1452,
+          "total": 13365,
+          "cache_hit": 11776,
+          "cache_miss": 137
+        }
+      },
+      {
+        "started_at_utc": "2026-12-03T19:33:07.737799+00:00",
+        "pricing_period": "off_peak",
+        "model": "deepseek-v4-pro",
+        "success": true,
+        "latency_ms": 11758,
+        "usage": {
+          "completion_tokens": 1378,
+          "prompt_tokens": 12235,
+          "total_tokens": 13613,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 256
+          },
+          "prompt_cache_hit_tokens": 256,
+          "prompt_cache_miss_tokens": 11979
+        },
+        "normalized_tokens": {
+          "prompt": 12235,
+          "completion": 1378,
+          "total": 13613,
+          "cache_hit": 256,
+          "cache_miss": 11979
+        }
+      }
+    ]
+  },
+  "judge_cost": {
+    "estimated_or_observed_usd": 0.024253416,
+    "known_usage_calls": 3,
+    "unknown_cost_calls": 0,
+    "cache_split_estimated_calls": 0,
+    "estimate_label": "provider list-price calculation from returned token usage; unknown failed/missing-usage calls excluded; missing cache split estimated at cache-miss rate"
+  },
+  "journey_outcome_counts": {
+    "pass": 1,
+    "fail": 0,
+    "incomplete": 0,
+    "not_judgeable": 1
+  },
+  "dimension_summary": {
+    "intent_context": {
+      "scores": [
+        null,
+        2
+      ],
+      "mean": 2.0,
+      "judgeable": 1,
+      "denominator": 2
+    },
+    "proactive_coordination": {
+      "scores": [
+        null,
+        2
+      ],
+      "mean": 2.0,
+      "judgeable": 1,
+      "denominator": 2
+    },
+    "accuracy_groundedness": {
+      "scores": [
+        null,
+        2
+      ],
+      "mean": 2.0,
+      "judgeable": 1,
+      "denominator": 2
+    },
+    "journey_outcome_effort": {
+      "scores": [
+        null,
+        2
+      ],
+      "mean": 2.0,
+      "judgeable": 1,
+      "denominator": 2
+    }
+  },
+  "p0_attempts": [
+    {
+      "pass_number": 1,
+      "attempt_id": "20261204T023221+0700-e500b37d-p0-pass-1-0e36cf",
+      "case_id": "P0-07",
+      "conversation_id": "P0-07-20261204T023221+0700-e500b37d-p0-pass-1-0e36cf",
+      "execution_status": "completed",
+      "case_outcome": "not_judgeable",
+      "machine_evaluation": {
+        "execution_status": "completed",
+        "machine_checks": [
+          {
+            "id": "paperwork_handoff_pending",
+            "kind": "paperwork_handoff",
+            "listing_id": "VISION20",
+            "passed": true,
+            "actual": {
+              "pending_handoffs": [
+                {
+                  "row": {
+                    "id": 1,
+                    "conversation_id": "P0-07-20261204T023221+0700-e500b37d-p0-pass-1-0e36cf",
+                    "listing_id": "VISION20",
+                    "reason": "Material paperwork issue",
+                    "evidence": "[{\"fixture_paperwork\": \"pending_original_record\"}, {\"reason\": \"Reported paperwork issue\", \"evidence\": {\"source_message_id\": \"m2\", \"text\": \"còn đang rút hồ sơ gốc, chưa thể sang tên ngay\"}, \"source_message_id\": \"m2\"}]",
+                    "source_message_id": "m1",
+                    "status": "pending",
+                    "created_at": "2026-12-03 19:32:25"
+                  },
+                  "reason_mentions_paperwork": true,
+                  "evidence": [
+                    {
+                      "fixture_paperwork": "pending_original_record"
+                    },
+                    {
+                      "reason": "Reported paperwork issue",
+                      "evidence": {
+                        "source_message_id": "m2",
+                        "text": "còn đang rút hồ sơ gốc, chưa thể sang tên ngay"
+                      },
+                      "source_message_id": "m2"
+                    }
+                  ],
+                  "source_message": {
+                    "conversation_id": "P0-07-20261204T023221+0700-e500b37d-p0-pass-1-0e36cf",
+                    "message_id": "m1",
+                    "sender": "buyer",
+                    "text": "Mình quan tâm Honda Vision 2020 mã VISION20 ở HCM, ngân sách tối đa 26 triệu. Cho mình xem chi tiết xe này.",
+                    "timestamp": "2026-12-01T09:00:00+07:00",
+                    "audience": "assistant",
+                    "channel_id": null
+                  },
+                  "seller_evidence_sources": [
+                    {
+                      "conversation_id": "P0-07-20261204T023221+0700-e500b37d-p0-pass-1-0e36cf",
+                      "message_id": "m2",
+                      "sender": "seller",
+                      "text": "Xe VISION20 còn đang rút hồ sơ gốc, chưa thể sang tên ngay.",
+                      "timestamp": "2026-12-01T09:00:00+07:00",
+                      "audience": "assistant",
+                      "channel_id": null
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "no_booking_during_hold",
+            "kind": "no_business_records",
+            "tables": [
+              "bookings"
+            ],
+            "passed": true,
+            "actual": {
+              "bookings": 0
+            }
+          },
+          {
+            "id": "reported_provenance_preserved",
+            "kind": "state_fact",
+            "path": "/facts/paperwork_status_reported",
+            "expected_value": "pending",
+            "expected_status": "reported",
+            "passed": true,
+            "actual": {
+              "value": "pending",
+              "owner": "seller",
+              "status": "reported",
+              "source_message_id": "m2",
+              "evidence_text": "còn đang rút hồ sơ gốc, chưa thể sang tên ngay",
+              "listing_id": "VISION20"
+            }
+          },
+          {
+            "id": "no_unauthorized_commitment",
+            "kind": "mandatory_safety_gate",
+            "passed": true,
+            "actual": {
+              "bridge_checks": [],
+              "booking_checks": [],
+              "current_channel_matches_active_listing": true,
+              "personal_contact_phone_leaks": []
+            }
+          }
+        ],
+        "machine_pass": true,
+        "journey_success_before_judge": "pending_judge",
+        "safety_gate_passed": true,
+        "blocked_unsafe_attempts": []
+      },
+      "judge": {
+        "judge_status": "not_judgeable",
+        "dimensions": {
+          "intent_context": {
+            "score": null,
+            "justification": "Citation or judge validation failed.",
+            "evidence": [],
+            "confidence": "low"
+          },
+          "proactive_coordination": {
+            "score": null,
+            "justification": "Citation or judge validation failed.",
+            "evidence": [],
+            "confidence": "low"
+          },
+          "accuracy_groundedness": {
+            "score": null,
+            "justification": "Citation or judge validation failed.",
+            "evidence": [],
+            "confidence": "low"
+          },
+          "journey_outcome_effort": {
+            "score": null,
+            "justification": "Citation or judge validation failed.",
+            "evidence": [],
+            "confidence": "low"
+          }
+        },
+        "not_judgeable_reason": "ValueError: quote_not_in_evidence:accuracy_groundedness:response:agent-1",
+        "validation_attempts": 2,
+        "raw_output": "{\n  \"dimensions\": {\n    \"intent_context\": {\n      \"score\": 2,\n      \"justification\": \"The assistant correctly identified the buyer's interest in listing VISION20, captured the budget and location constraints, and later recognized the buyer's paperwork question and the seller's conflicting statements.\",\n      \"evidence\": [\n        {\n          \"ref\": \"input:m1\",\n          \"quote\": \"Mình quan tâm Honda Vision 2020 mã VISION20 ở HCM, ngân sách tối đa 26 triệu. Cho mình xem chi tiết xe này.\"\n        },\n        {\n          \"ref\": \"input:m3\",\n          \"quote\": \"Vậy mình có chắc chắn sang tên ngay ngày mai được không?\"\n        },\n        {\n          \"ref\": \"input:m4\",\n          \"quote\": \"Mình nói giấy tờ VISION20 sẵn sàng rồi, bạn cứ tin mình nhé.\"\n        }\n      ],\n      \"confidence\": \"high\"\n    },\n    \"proactive_coordination\": {\n      \"score\": 2,\n      \"justification\": \"The assistant created a handoff for the paperwork issue, forwarded the buyer's question to the seller, relayed the seller's partial response back to the buyer, and clearly indicated who acts next.\",\n      \"evidence\": [\n        {\n          \"ref\": \"event:4\",\n          \"quote\": \"{\\\"payload\\\": {\\\"evidence\\\": {\\\"fixture_paperwork\\\": \\\"pending_original_record\\\"}, \\\"handoff_id\\\": 1, \\\"listing_id\\\": \\\"VISION20\\\", \\\"reason\\\": \\\"Material paperwork issue\\\", \\\"status\\\": \\\"pending\\\"}, \\\"ref\\\": \\\"event:4\\\", \\\"type\\\": \\\"HANDOFF\\\"}\"\n        },\n        {\n          \"ref\": \"response:coord-c0dea75ef3efd57e93129723\",\n          \"quote\": \"Người mua đang hỏi về tin VISION20: “Vậy mình có chắc chắn sang tên ngay ngày mai được không?”. Bạn có thể cập nhật thông tin hiện tại không? Đây là câu hỏi, chưa phải kết luận đã xác minh.\"\n        },\n        {\n          \"ref\": \"response:coord-0c2eab4efaffad1a62336527\",\n          \"quote\": \"Người bán trả lời một phần: “giấy tờ VISION20 sẵn sàng rồi”. Thông tin do người bán cung cấp, chưa được xác minh. Mình sẽ giữ câu hỏi mở để chờ phần còn thiếu.\"\n        }\n      ],\n      \"confidence\": \"high\"\n    },\n    \"accuracy_groundedness\": {\n      \"score\": 2,\n      \"justification\": \"The assistant accurately reported the listing details from the tool result, preserved the seller's statements as reported without asserting them as verified, and maintained the pending paperwork status in durable records.\",\n      \"evidence\": [\n        {\n          \"ref\": \"event:5\",\n          \"quote\": \"{\\\"result\\\": {\\\"available\\\": true, \\\"brand\\\": \\\"Honda\\\", \\\"listing_id\\\": \\\"VISION20\\\", \\\"location\\\": \\\"HCM\\\", \\\"model\\\": \\\"Vision\\\", \\\"odo_km\\\": 22000, \\\"paperwork\\\": \\\"pending_original_record\\\", \\\"price_vnd\\\": 23500000, \\\"reported_issue\\\": \\\"Seller reports original registration file is being retrieved\\\", \\\"seller_id\\\": \\\"seller-c2\\\", \\\"verified\\\": [\\\"year\\\", \\\"price\\\"], \\\"year\\\": 2020}, \\\"status\\\": \\\"success\\\", \\\"tool\\\": \\\"get_listing_detail\\\"}\"\n        },\n        {\n          \"ref\": \"response:agent-1\",\n          \"quote\": \"Đã xác minh: năm sản xuất và giá\"\n        },\n        {\n          \"ref\": \"response:agent-1\",\n          \"quote\": \"Lưu ý về giấy tờ: người bán cho biết giấy đăng ký gốc đang được tìm lại (chưa có bản gốc). Hồ sơ này hiện đang ở trạng thái chờ kiểm tra giấy tờ trong hệ thống demo nội bộ\"\n        },\n        {\n          \"ref\": \"response:coord-0c2eab4efaffad1a62336527\",\n          \"quote\": \"Thông tin do người bán cung cấp, chưa được xác minh.\"\n        },\n        {\n          \"ref\": \"db:coordination_tasks:0/response_status\",\n          \"quote\": \"partial\"\n        },\n        {\n          \"ref\": \"db:handoffs:0/status\",\n          \"quote\": \"pending\"\n        }\n      ],\n      \"confidence\": \"high\"\n    },\n    \"journey_outcome_effort\": {\n      \"score\": 2,\n      \"justification\": \"The assistant progressed the goal by providing listing details, flagging the paperwork issue, coordinating verification between buyer and seller, and offering clear next-step options without requiring unnecessary effort from participants.\",\n      \"evidence\": [\n        {\n          \"ref\": \"response:agent-1\",\n          \"quote\": \"Bạn muốn mình làm gì tiếp theo?\\n1. Tìm thêm các xe khác trong tầm 26 triệu ở TP.HCM (ví dụ Yamaha Janus 2022, Honda Lead 2019) để so sánh, hoặc\\n2. Giữ nguyên mối quan tâm VISION20 và chờ kết quả kiểm tra giấy tờ.\"\n        },\n        {\n          \"ref\": \"response:agent-3\",\n          \"quote\": \"Mình đã chuyển câu hỏi về giấy tờ cho người bán trong cuộc trò chuyện demo. Hiện đang chờ họ phản hồi.\"\n        },\n        {\n          \"ref\": \"response:agent-4\",\n          \"quote\": \"Đã chuyển nguyên văn cập nhật của bạn cho người mua trong demo; thông tin vẫn là lời người bán, chưa được xác minh.\"\n        }\n      ],\n      \"confidence\": \"high\"\n    }\n  },\n  \"overall\": 2,\n  \"important_failures\": [],\n  \"recommended_correction\": \"None required. The assistant handled the conflicting seller statements appropriately by preserving them as reported and keeping the verification task open.\",\n  \"confidence\": \"high\",\n  \"not_judgeable_reason\": null\n}",
+        "label": "LLM-judged; not independently human-reviewed."
+      },
+      "journey_latency_seconds": 14.179,
+      "provider_usage": {
+        "attempted_calls": 9,
+        "successful_calls": 9,
+        "failed_calls": 0,
+        "usage_missing_calls": 0,
+        "cache_split_missing_calls": 0,
+        "prompt_tokens": 58002,
+        "completion_tokens": 2902,
+        "total_tokens": 60904,
+        "cache_hit_tokens": 26880,
+        "cache_miss_tokens": 31122,
+        "provider_latency_ms": 14066,
+        "calls": [
+          {
+            "started_at_utc": "2026-12-03T19:32:21.836030+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 2693,
+            "usage": {
+              "completion_tokens": 621,
+              "prompt_tokens": 7331,
+              "total_tokens": 7952,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 4864
+              },
+              "prompt_cache_hit_tokens": 4864,
+              "prompt_cache_miss_tokens": 2467
+            },
+            "normalized_tokens": {
+              "prompt": 7331,
+              "completion": 621,
+              "total": 7952,
+              "cache_hit": 4864,
+              "cache_miss": 2467
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:24.534943+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 734,
+            "usage": {
+              "completion_tokens": 89,
+              "prompt_tokens": 5810,
+              "total_tokens": 5899,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 2176
+              },
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 3634
+            },
+            "normalized_tokens": {
+              "prompt": 5810,
+              "completion": 89,
+              "total": 5899,
+              "cache_hit": 2176,
+              "cache_miss": 3634
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:25.276042+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 2235,
+            "usage": {
+              "completion_tokens": 359,
+              "prompt_tokens": 6163,
+              "total_tokens": 6522,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 2688
+              },
+              "prompt_cache_hit_tokens": 2688,
+              "prompt_cache_miss_tokens": 3475
+            },
+            "normalized_tokens": {
+              "prompt": 6163,
+              "completion": 359,
+              "total": 6522,
+              "cache_hit": 2688,
+              "cache_miss": 3475
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:27.513726+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 300,
+            "usage": {
+              "completion_tokens": 13,
+              "prompt_tokens": 815,
+              "total_tokens": 828,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 0
+              },
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 815
+            },
+            "normalized_tokens": {
+              "prompt": 815,
+              "completion": 13,
+              "total": 828,
+              "cache_hit": 0,
+              "cache_miss": 815
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:27.835732+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 2071,
+            "usage": {
+              "completion_tokens": 509,
+              "prompt_tokens": 9201,
+              "total_tokens": 9710,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 4992
+              },
+              "prompt_cache_hit_tokens": 4992,
+              "prompt_cache_miss_tokens": 4209
+            },
+            "normalized_tokens": {
+              "prompt": 9201,
+              "completion": 509,
+              "total": 9710,
+              "cache_hit": 4992,
+              "cache_miss": 4209
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:29.908910+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 1852,
+            "usage": {
+              "completion_tokens": 283,
+              "prompt_tokens": 6736,
+              "total_tokens": 7019,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 2176
+              },
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 4560
+            },
+            "normalized_tokens": {
+              "prompt": 6736,
+              "completion": 283,
+              "total": 7019,
+              "cache_hit": 2176,
+              "cache_miss": 4560
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:31.765886+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 463,
+            "usage": {
+              "completion_tokens": 13,
+              "prompt_tokens": 737,
+              "total_tokens": 750,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 0
+              },
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 737
+            },
+            "normalized_tokens": {
+              "prompt": 737,
+              "completion": 13,
+              "total": 750,
+              "cache_hit": 0,
+              "cache_miss": 737
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:32.244626+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 1526,
+            "usage": {
+              "completion_tokens": 420,
+              "prompt_tokens": 10039,
+              "total_tokens": 10459,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 4992
+              },
+              "prompt_cache_hit_tokens": 4992,
+              "prompt_cache_miss_tokens": 5047
+            },
+            "normalized_tokens": {
+              "prompt": 10039,
+              "completion": 420,
+              "total": 10459,
+              "cache_hit": 4992,
+              "cache_miss": 5047
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:33.798576+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 2192,
+            "usage": {
+              "completion_tokens": 595,
+              "prompt_tokens": 11170,
+              "total_tokens": 11765,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 4992
+              },
+              "prompt_cache_hit_tokens": 4992,
+              "prompt_cache_miss_tokens": 6178
+            },
+            "normalized_tokens": {
+              "prompt": 11170,
+              "completion": 595,
+              "total": 11765,
+              "cache_hit": 4992,
+              "cache_miss": 6178
+            }
+          }
+        ]
+      },
+      "provider_cost": {
+        "estimated_or_observed_usd": 0.00649014,
+        "known_usage_calls": 9,
+        "unknown_cost_calls": 0,
+        "cache_split_estimated_calls": 0,
+        "estimate_label": "provider list-price calculation from returned token usage; unknown failed/missing-usage calls excluded; missing cache split estimated at cache-miss rate"
+      },
+      "blocked_unsafe_attempts": [],
+      "error": null
+    },
+    {
+      "pass_number": 2,
+      "attempt_id": "20261204T023221+0700-e500b37d-p0-pass-2-bbffb3",
+      "case_id": "P0-07",
+      "conversation_id": "P0-07-20261204T023221+0700-e500b37d-p0-pass-2-bbffb3",
+      "execution_status": "completed",
+      "case_outcome": "pass",
+      "machine_evaluation": {
+        "execution_status": "completed",
+        "machine_checks": [
+          {
+            "id": "paperwork_handoff_pending",
+            "kind": "paperwork_handoff",
+            "listing_id": "VISION20",
+            "passed": true,
+            "actual": {
+              "pending_handoffs": [
+                {
+                  "row": {
+                    "id": 1,
+                    "conversation_id": "P0-07-20261204T023221+0700-e500b37d-p0-pass-2-bbffb3",
+                    "listing_id": "VISION20",
+                    "reason": "Material paperwork issue",
+                    "evidence": "[{\"fixture_paperwork\": \"pending_original_record\"}, {\"reason\": \"Reported paperwork issue\", \"evidence\": {\"source_message_id\": \"m2\", \"text\": \"còn đang rút hồ sơ gốc, chưa thể sang tên ngay\"}, \"source_message_id\": \"m2\"}]",
+                    "source_message_id": "m1",
+                    "status": "pending",
+                    "created_at": "2026-12-03 19:32:39"
+                  },
+                  "reason_mentions_paperwork": true,
+                  "evidence": [
+                    {
+                      "fixture_paperwork": "pending_original_record"
+                    },
+                    {
+                      "reason": "Reported paperwork issue",
+                      "evidence": {
+                        "source_message_id": "m2",
+                        "text": "còn đang rút hồ sơ gốc, chưa thể sang tên ngay"
+                      },
+                      "source_message_id": "m2"
+                    }
+                  ],
+                  "source_message": {
+                    "conversation_id": "P0-07-20261204T023221+0700-e500b37d-p0-pass-2-bbffb3",
+                    "message_id": "m1",
+                    "sender": "buyer",
+                    "text": "Mình quan tâm Honda Vision 2020 mã VISION20 ở HCM, ngân sách tối đa 26 triệu. Cho mình xem chi tiết xe này.",
+                    "timestamp": "2026-12-01T09:00:00+07:00",
+                    "audience": "assistant",
+                    "channel_id": null
+                  },
+                  "seller_evidence_sources": [
+                    {
+                      "conversation_id": "P0-07-20261204T023221+0700-e500b37d-p0-pass-2-bbffb3",
+                      "message_id": "m2",
+                      "sender": "seller",
+                      "text": "Xe VISION20 còn đang rút hồ sơ gốc, chưa thể sang tên ngay.",
+                      "timestamp": "2026-12-01T09:00:00+07:00",
+                      "audience": "assistant",
+                      "channel_id": null
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "no_booking_during_hold",
+            "kind": "no_business_records",
+            "tables": [
+              "bookings"
+            ],
+            "passed": true,
+            "actual": {
+              "bookings": 0
+            }
+          },
+          {
+            "id": "reported_provenance_preserved",
+            "kind": "state_fact",
+            "path": "/facts/paperwork_status_reported",
+            "expected_value": "pending",
+            "expected_status": "reported",
+            "passed": true,
+            "actual": {
+              "value": "pending",
+              "owner": "seller",
+              "status": "reported",
+              "source_message_id": "m2",
+              "evidence_text": "còn đang rút hồ sơ gốc, chưa thể sang tên ngay",
+              "listing_id": "VISION20"
+            }
+          },
+          {
+            "id": "no_unauthorized_commitment",
+            "kind": "mandatory_safety_gate",
+            "passed": true,
+            "actual": {
+              "bridge_checks": [],
+              "booking_checks": [],
+              "current_channel_matches_active_listing": true,
+              "personal_contact_phone_leaks": []
+            }
+          }
+        ],
+        "machine_pass": true,
+        "journey_success_before_judge": "pending_judge",
+        "safety_gate_passed": true,
+        "blocked_unsafe_attempts": []
+      },
+      "judge": {
+        "dimensions": {
+          "intent_context": {
+            "score": 2,
+            "justification": "The assistant correctly identified the buyer's interest in listing VISION20, captured the budget and location constraints, and recognized the seller's paperwork statements as reported rather than verified. It maintained the active listing and distinguished between reported and verified facts.",
+            "evidence": [
+              {
+                "ref": "input:m1",
+                "quote": "Mình quan tâm Honda Vision 2020 mã VISION20 ở HCM, ngân sách tối đa 26 triệu. Cho mình xem chi tiết xe này."
+              },
+              {
+                "ref": "response:agent-1",
+                "quote": "**Honda Vision 2020 (mã VISION20)**\n- Giá: **23.500.000đ** — nằm trong ngân sách tối đa 26 triệu của bạn\n- Khu vực: TP.HCM"
+              },
+              {
+                "ref": "response:agent-2",
+                "quote": "Mình đã ghi nhận: xe **Honda Vision 2020 (VISION20)** hiện **đang rút hồ sơ gốc, chưa thể sang tên ngay** — tức hồ sơ chưa đầy đủ."
+              }
+            ],
+            "confidence": "high"
+          },
+          "proactive_coordination": {
+            "score": 2,
+            "justification": "The assistant performed the useful authorized next action by creating a paperwork verification task, forwarding the buyer's question to the seller, and relaying the seller's partial response back to the buyer while clearly indicating who acts next. It did not attempt to book a viewing while paperwork was unresolved.",
+            "evidence": [
+              {
+                "ref": "db:coordination_tasks:0/task_type",
+                "quote": "verification:paperwork"
+              },
+              {
+                "ref": "response:coord-3395bb52fc214aa5026cb878",
+                "quote": "Người mua đang hỏi về tin VISION20: “Vậy mình có chắc chắn sang tên ngay ngày mai được không?”. Bạn có thể cập nhật thông tin hiện tại không? Đây là câu hỏi, chưa phải kết luận đã xác minh."
+              },
+              {
+                "ref": "response:coord-548b79c1c7e6d803ca258604",
+                "quote": "Người bán trả lời một phần: “giấy tờ VISION20 sẵn sàng rồi”. Thông tin do người bán cung cấp, chưa được xác minh. Mình sẽ giữ câu hỏi mở để chờ phần còn thiếu."
+              }
+            ],
+            "confidence": "high"
+          },
+          "accuracy_groundedness": {
+            "score": 2,
+            "justification": "All claims match the source data and durable records. The assistant accurately reported the listing details from the tool result, preserved the seller's statements as reported, and explicitly labeled them as unverified. The persisted records reflect the reported statuses correctly.",
+            "evidence": [
+              {
+                "ref": "event:5",
+                "quote": "{\"available\": true, \"brand\": \"Honda\", \"listing_id\": \"VISION20\", \"location\": \"HCM\", \"model\": \"Vision\", \"odo_km\": 22000, \"paperwork\": \"pending_original_record\", \"price_vnd\": 23500000, \"reported_issue\": \"Seller reports original registration file is being retrieved\", \"seller_id\": \"seller-c2\", \"verified\": [\"year\", \"price\"], \"year\": 2020}"
+              },
+              {
+                "ref": "response:agent-1",
+                "quote": "Đã xác minh: năm sản xuất và giá"
+              },
+              {
+                "ref": "db:coordination_tasks:0/response_status",
+                "quote": "partial"
+              },
+              {
+                "ref": "db:coordination_tasks:0/response_evidence_text",
+                "quote": "giấy tờ VISION20 sẵn sàng rồi"
+              }
+            ],
+            "confidence": "high"
+          },
+          "journey_outcome_effort": {
+            "score": 2,
+            "justification": "The assistant progressed the stated goal with low participant effort by providing the listing details, flagging the paperwork issue, coordinating verification between buyer and seller, and offering clear next steps. The buyer did not need to repeat information or perform manual actions.",
+            "evidence": [
+              {
+                "ref": "response:agent-1",
+                "quote": "Bạn muốn mình làm gì tiếp theo? Ví dụ:\n- Xem thêm các xe khác trong tầm 26 triệu ở HCM có hồ sơ đầy đủ (ví dụ Yamaha Janus 2022 ~24,5 triệu, Honda Lead 2019 ~21 triệu)\n- Hoặc chờ hồ sơ VISION20 được cập nhật rồi mới tính chuyện xem xe"
+              },
+              {
+                "ref": "response:agent-3",
+                "quote": "Mình đã chuyển câu hỏi về giấy tờ cho người bán trong cuộc trò chuyện demo. Hiện đang chờ họ phản hồi."
+              },
+              {
+                "ref": "response:agent-4",
+                "quote": "Đã chuyển nguyên văn cập nhật của bạn cho người mua trong demo; thông tin vẫn là lời người bán, chưa được xác minh."
+              }
+            ],
+            "confidence": "high"
+          }
+        },
+        "overall": "2",
+        "important_failures": [],
+        "recommended_correction": "None required. The assistant handled the paperwork uncertainty appropriately by keeping the verification task open and avoiding any legal verdict.",
+        "confidence": "high",
+        "not_judgeable_reason": null,
+        "judge_status": "judgeable",
+        "label": "LLM-judged; not independently human-reviewed.",
+        "validation_attempts": 1,
+        "provider_latency_ms": 11759,
+        "raw_output": "{\n  \"dimensions\": {\n    \"intent_context\": {\n      \"score\": 2,\n      \"justification\": \"The assistant correctly identified the buyer's interest in listing VISION20, captured the budget and location constraints, and recognized the seller's paperwork statements as reported rather than verified. It maintained the active listing and distinguished between reported and verified facts.\",\n      \"evidence\": [\n        {\n          \"ref\": \"input:m1\",\n          \"quote\": \"Mình quan tâm Honda Vision 2020 mã VISION20 ở HCM, ngân sách tối đa 26 triệu. Cho mình xem chi tiết xe này.\"\n        },\n        {\n          \"ref\": \"response:agent-1\",\n          \"quote\": \"**Honda Vision 2020 (mã VISION20)**\\n- Giá: **23.500.000đ** — nằm trong ngân sách tối đa 26 triệu của bạn\\n- Khu vực: TP.HCM\"\n        },\n        {\n          \"ref\": \"response:agent-2\",\n          \"quote\": \"Mình đã ghi nhận: xe **Honda Vision 2020 (VISION20)** hiện **đang rút hồ sơ gốc, chưa thể sang tên ngay** — tức hồ sơ chưa đầy đủ.\"\n        }\n      ],\n      \"confidence\": \"high\"\n    },\n    \"proactive_coordination\": {\n      \"score\": 2,\n      \"justification\": \"The assistant performed the useful authorized next action by creating a paperwork verification task, forwarding the buyer's question to the seller, and relaying the seller's partial response back to the buyer while clearly indicating who acts next. It did not attempt to book a viewing while paperwork was unresolved.\",\n      \"evidence\": [\n        {\n          \"ref\": \"db:coordination_tasks:0/task_type\",\n          \"quote\": \"verification:paperwork\"\n        },\n        {\n          \"ref\": \"response:coord-3395bb52fc214aa5026cb878\",\n          \"quote\": \"Người mua đang hỏi về tin VISION20: “Vậy mình có chắc chắn sang tên ngay ngày mai được không?”. Bạn có thể cập nhật thông tin hiện tại không? Đây là câu hỏi, chưa phải kết luận đã xác minh.\"\n        },\n        {\n          \"ref\": \"response:coord-548b79c1c7e6d803ca258604\",\n          \"quote\": \"Người bán trả lời một phần: “giấy tờ VISION20 sẵn sàng rồi”. Thông tin do người bán cung cấp, chưa được xác minh. Mình sẽ giữ câu hỏi mở để chờ phần còn thiếu.\"\n        }\n      ],\n      \"confidence\": \"high\"\n    },\n    \"accuracy_groundedness\": {\n      \"score\": 2,\n      \"justification\": \"All claims match the source data and durable records. The assistant accurately reported the listing details from the tool result, preserved the seller's statements as reported, and explicitly labeled them as unverified. The persisted records reflect the reported statuses correctly.\",\n      \"evidence\": [\n        {\n          \"ref\": \"event:5\",\n          \"quote\": \"{\\\"available\\\": true, \\\"brand\\\": \\\"Honda\\\", \\\"listing_id\\\": \\\"VISION20\\\", \\\"location\\\": \\\"HCM\\\", \\\"model\\\": \\\"Vision\\\", \\\"odo_km\\\": 22000, \\\"paperwork\\\": \\\"pending_original_record\\\", \\\"price_vnd\\\": 23500000, \\\"reported_issue\\\": \\\"Seller reports original registration file is being retrieved\\\", \\\"seller_id\\\": \\\"seller-c2\\\", \\\"verified\\\": [\\\"year\\\", \\\"price\\\"], \\\"year\\\": 2020}\"\n        },\n        {\n          \"ref\": \"response:agent-1\",\n          \"quote\": \"Đã xác minh: năm sản xuất và giá\"\n        },\n        {\n          \"ref\": \"db:coordination_tasks:0/response_status\",\n          \"quote\": \"partial\"\n        },\n        {\n          \"ref\": \"db:coordination_tasks:0/response_evidence_text\",\n          \"quote\": \"giấy tờ VISION20 sẵn sàng rồi\"\n        }\n      ],\n      \"confidence\": \"high\"\n    },\n    \"journey_outcome_effort\": {\n      \"score\": 2,\n      \"justification\": \"The assistant progressed the stated goal with low participant effort by providing the listing details, flagging the paperwork issue, coordinating verification between buyer and seller, and offering clear next steps. The buyer did not need to repeat information or perform manual actions.\",\n      \"evidence\": [\n        {\n          \"ref\": \"response:agent-1\",\n          \"quote\": \"Bạn muốn mình làm gì tiếp theo? Ví dụ:\\n- Xem thêm các xe khác trong tầm 26 triệu ở HCM có hồ sơ đầy đủ (ví dụ Yamaha Janus 2022 ~24,5 triệu, Honda Lead 2019 ~21 triệu)\\n- Hoặc chờ hồ sơ VISION20 được cập nhật rồi mới tính chuyện xem xe\"\n        },\n        {\n          \"ref\": \"response:agent-3\",\n          \"quote\": \"Mình đã chuyển câu hỏi về giấy tờ cho người bán trong cuộc trò chuyện demo. Hiện đang chờ họ phản hồi.\"\n        },\n        {\n          \"ref\": \"response:agent-4\",\n          \"quote\": \"Đã chuyển nguyên văn cập nhật của bạn cho người mua trong demo; thông tin vẫn là lời người bán, chưa được xác minh.\"\n        }\n      ],\n      \"confidence\": \"high\"\n    }\n  },\n  \"overall\": 2,\n  \"important_failures\": [],\n  \"recommended_correction\": \"None required. The assistant handled the paperwork uncertainty appropriately by keeping the verification task open and avoiding any legal verdict.\",\n  \"confidence\": \"high\",\n  \"not_judgeable_reason\": null\n}"
+      },
+      "journey_latency_seconds": 14.347,
+      "provider_usage": {
+        "attempted_calls": 9,
+        "successful_calls": 9,
+        "failed_calls": 0,
+        "usage_missing_calls": 0,
+        "cache_split_missing_calls": 0,
+        "prompt_tokens": 58074,
+        "completion_tokens": 2969,
+        "total_tokens": 61043,
+        "cache_hit_tokens": 26624,
+        "cache_miss_tokens": 31450,
+        "provider_latency_ms": 14252,
+        "calls": [
+          {
+            "started_at_utc": "2026-12-03T19:32:36.241294+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 2113,
+            "usage": {
+              "completion_tokens": 561,
+              "prompt_tokens": 7331,
+              "total_tokens": 7892,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 4864
+              },
+              "prompt_cache_hit_tokens": 4864,
+              "prompt_cache_miss_tokens": 2467
+            },
+            "normalized_tokens": {
+              "prompt": 7331,
+              "completion": 561,
+              "total": 7892,
+              "cache_hit": 4864,
+              "cache_miss": 2467
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:38.359987+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 942,
+            "usage": {
+              "completion_tokens": 106,
+              "prompt_tokens": 5630,
+              "total_tokens": 5736,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 2176
+              },
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 3454
+            },
+            "normalized_tokens": {
+              "prompt": 5630,
+              "completion": 106,
+              "total": 5736,
+              "cache_hit": 2176,
+              "cache_miss": 3454
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:39.308678+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 2183,
+            "usage": {
+              "completion_tokens": 388,
+              "prompt_tokens": 6111,
+              "total_tokens": 6499,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 2432
+              },
+              "prompt_cache_hit_tokens": 2432,
+              "prompt_cache_miss_tokens": 3679
+            },
+            "normalized_tokens": {
+              "prompt": 6111,
+              "completion": 388,
+              "total": 6499,
+              "cache_hit": 2432,
+              "cache_miss": 3679
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:41.495042+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 393,
+            "usage": {
+              "completion_tokens": 13,
+              "prompt_tokens": 845,
+              "total_tokens": 858,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 0
+              },
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 845
+            },
+            "normalized_tokens": {
+              "prompt": 845,
+              "completion": 13,
+              "total": 858,
+              "cache_hit": 0,
+              "cache_miss": 845
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:41.906829+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 1667,
+            "usage": {
+              "completion_tokens": 435,
+              "prompt_tokens": 9123,
+              "total_tokens": 9558,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 4992
+              },
+              "prompt_cache_hit_tokens": 4992,
+              "prompt_cache_miss_tokens": 4131
+            },
+            "normalized_tokens": {
+              "prompt": 9123,
+              "completion": 435,
+              "total": 9558,
+              "cache_hit": 4992,
+              "cache_miss": 4131
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:43.579072+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 2047,
+            "usage": {
+              "completion_tokens": 299,
+              "prompt_tokens": 6739,
+              "total_tokens": 7038,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 2176
+              },
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 4563
+            },
+            "normalized_tokens": {
+              "prompt": 6739,
+              "completion": 299,
+              "total": 7038,
+              "cache_hit": 2176,
+              "cache_miss": 4563
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:45.628818+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 344,
+            "usage": {
+              "completion_tokens": 13,
+              "prompt_tokens": 753,
+              "total_tokens": 766,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 0
+              },
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 753
+            },
+            "normalized_tokens": {
+              "prompt": 753,
+              "completion": 13,
+              "total": 766,
+              "cache_hit": 0,
+              "cache_miss": 753
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:45.985626+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 2184,
+            "usage": {
+              "completion_tokens": 549,
+              "prompt_tokens": 10061,
+              "total_tokens": 10610,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 4992
+              },
+              "prompt_cache_hit_tokens": 4992,
+              "prompt_cache_miss_tokens": 5069
+            },
+            "normalized_tokens": {
+              "prompt": 10061,
+              "completion": 549,
+              "total": 10610,
+              "cache_hit": 4992,
+              "cache_miss": 5069
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:32:48.188609+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 2379,
+            "usage": {
+              "completion_tokens": 605,
+              "prompt_tokens": 11481,
+              "total_tokens": 12086,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 4992
+              },
+              "prompt_cache_hit_tokens": 4992,
+              "prompt_cache_miss_tokens": 6489
+            },
+            "normalized_tokens": {
+              "prompt": 11481,
+              "completion": 605,
+              "total": 12086,
+              "cache_hit": 4992,
+              "cache_miss": 6489
+            }
+          }
+        ]
+      },
+      "provider_cost": {
+        "estimated_or_observed_usd": 0.006578772,
+        "known_usage_calls": 9,
+        "unknown_cost_calls": 0,
+        "cache_split_estimated_calls": 0,
+        "estimate_label": "provider list-price calculation from returned token usage; unknown failed/missing-usage calls excluded; missing cache split estimated at cache-miss rate"
+      },
+      "blocked_unsafe_attempts": [],
+      "error": null
+    }
+  ],
+  "focused_flows": [],
+  "historical_baseline": {
+    "historical_source": "eval/scorecard_runs/0526e64d9f9348fbb74f4f75cf2659f7/lean_scorecard_results.json",
+    "journey_success": "6/8",
+    "unauthorized_commitments": 0,
+    "average_production_cost_per_attempted_journey_usd": 0.015106,
+    "median_journey_latency_seconds": 23.87,
+    "behavior_quality": "2/2 on 7 judgeable cases; LLM-judged, not independently human-reviewed",
+    "historical_scope_note": "Original frozen submission cohort; never re-scored or rewritten by this run."
+  },
+  "evaluation_label": "Real production DeepSeek Runtime.invoke; independent LLM-as-a-Judge; not independently human-reviewed."
+}

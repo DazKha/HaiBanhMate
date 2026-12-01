@@ -51,7 +51,7 @@ def test_storage_error_is_not_reported_as_model_failure_and_keeps_raw_input(tmp_
     assert state['semantic_status'] == 'storage_failed'
     assert state['model_error'] is None
     assert state['storage_error']
-    assert 'lưu dữ liệu' in state['last_response']
+    assert 'chưa lưu được thay đổi' in state['last_response']
     assert runtime.storage.message_by_id('storage-failure', 'm1')['text'] == 'Mình chọn Air Blade 2021'
     assert any(event['event_type'] == 'STORAGE_ERROR' for event in runtime.storage.events('storage-failure'))
     runtime.close()

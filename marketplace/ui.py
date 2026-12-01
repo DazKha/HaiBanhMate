@@ -52,18 +52,33 @@ def price_gap(state: dict) -> str | None:
     return f'Giá đăng cao hơn ngân sách {_money(gap)}' if gap > 0 else None
 
 
-def visible_messages(state: dict, role: str) -> list[dict]:
-    """Show participant-private turns only to their intended local demo role."""
-    recent = list(state.get('recent_messages') or [])
-    positions = {item.get('message_id'): index for index, item in enumerate(recent)}
-    seen = set(positions)
-    ordered = [(item, (index, 0, 0)) for index, item in enumerate(recent)]
-    for index, item in enumerate(state.get('offer_messages') or []):
-        if item.get('message_id') in seen:
+def visible_messages(history, role: str) -> list[dict]:
+    """Filter a full persisted transcript by its recorded audience."""
+    if isinstance(history, dict):
+        # Keep the pure helper compatible with older state-only callers. The
+        # Streamlit app passes Storage.get_conversation_history() directly.
+        recent = list(history.get('recent_messages') or [])
+        positions = {item.get('message_id'): index for index, item in enumerate(recent)}
+        raw_messages = list(recent)
+        raw_messages.extend(list(history.get('offer_messages') or []))
+        raw_messages.extend(list(history.get('coordination_messages') or []))
+    else:
+        recent = []
+        positions = {}
+        raw_messages = list(history or [])
+
+    ordered = []
+    seen = set()
+    for index, item in enumerate(raw_messages):
+        message_id = item.get('message_id')
+        conversation_id = item.get('conversation_id', '')
+        key = (conversation_id, str(message_id)) if message_id else None
+        if key and key in seen:
             continue
-        seen.add(item.get('message_id'))
+        if key:
+            seen.add(key)
         source_position = positions.get(item.get('source_message_id'), len(recent) + index)
-        ordered.append((item, (source_position, 1, index)))
+        ordered.append((item, (source_position, index)))
 
     def chronology(entry):
         message, position = entry
@@ -72,7 +87,10 @@ def visible_messages(state: dict, role: str) -> list[dict]:
             when = datetime.fromisoformat(raw.replace('Z', '+00:00')).astimezone(timezone.utc)
         except (AttributeError, TypeError, ValueError):
             when = datetime.min.replace(tzinfo=timezone.utc)
-        return when, position
+        persisted_order = message.get('history_order')
+        if isinstance(persisted_order, (int, float)):
+            return 0, persisted_order, position
+        return 1, when, position
 
     visible = []
     for message, _ in sorted(ordered, key=chronology):
@@ -98,10 +116,43 @@ def activity_items(events: list[dict], limit: int = 8) -> list[dict]:
     for event in events:
         kind = event.get('event_type')
         payload = event.get('payload') or {}
-        if kind == 'TOOL_RESULT' and payload.get('tool') in tool_labels:
+        coordination_labels = {
+            'chat_consent': 'Yêu cầu đồng ý mở chat',
+            'chat_consent_result': 'Kết quả đồng ý mở chat',
+            'verification': 'Câu hỏi đã chuyển',
+            'viewing_proposal': 'Đề xuất xem xe',
+            'viewing_confirmation': 'Xác nhận lịch xem',
+            'booking_notice': 'Đặt lịch xem xe',
+            'verification_response': 'Người bán đã cập nhật',
+        }
+        task_type = payload.get('coordination_task_type')
+        if kind == 'AGENT_ACTION' and task_type:
+            key = task_type.split(':', 1)[0]
+            label = coordination_labels.get(task_type, coordination_labels.get(key, 'Chuyển thông tin'))
+            items.append({'label': label, 'detail': payload.get('text', 'Đã tạo tin nhắn trong demo'), 'id': event.get('id')})
+        elif kind == 'STATE_UPDATE' and payload.get('action') == 'coordination_response':
+            label = 'Người bán đã phản hồi' if payload.get('task_type', '').startswith('verification:') else 'Đã cập nhật trạng thái consent'
+            items.append({'label': label, 'detail': payload.get('status', 'Đã ghi nhận'), 'id': event.get('id')})
+        elif kind == 'STATE_UPDATE' and payload.get('action') == 'price_agreed':
+            amount = payload.get('agreed_price_vnd')
+            items.append({'label': 'Hai bên đã thống nhất giá',
+                          'detail': f"{amount / 1_000_000:g} triệu ₫ · {payload.get('listing_id', '')}" if amount else 'Đã ghi nhận trong hội thoại',
+                          'id': event.get('id')})
+        elif kind == 'STATE_UPDATE' and payload.get('action') == 'seller_reaffirmed_price_agreement':
+            amount = payload.get('agreed_price_vnd')
+            items.append({'label': 'Người bán xác nhận lại giá',
+                          'detail': f"{amount / 1_000_000:g} triệu ₫ · Đã cập nhật cho người mua" if amount else 'Đã ghi nhận',
+                          'id': event.get('id')})
+        elif kind == 'STATE_UPDATE' and payload.get('action') == 'price_agreement_superseded':
+            items.append({'label': 'Mức giá đã thay đổi', 'detail': 'Đang chờ hai bên xác nhận mức mới', 'id': event.get('id')})
+        elif kind == 'TOOL_RESULT' and payload.get('tool') in tool_labels:
             items.append({'label': tool_labels[payload['tool']], 'detail': payload.get('status') or 'Đã ghi nhận', 'id': event.get('id')})
+        elif kind == 'AGENT_ACTION' and str(payload.get('message_id', '')).startswith('offer-buyer-response-'):
+            items.append({'label': 'Đã chuyển quyết định giá của người mua', 'detail': 'Đã tạo tin nhắn cho người bán trong demo', 'id': event.get('id')})
+        elif kind == 'AGENT_ACTION' and str(payload.get('message_id', '')).startswith('offer-response-'):
+            items.append({'label': 'Đã chuyển phản hồi giá của người bán', 'detail': 'Đã tạo tin nhắn cho người mua trong demo', 'id': event.get('id')})
         elif kind == 'AGENT_ACTION' and str(payload.get('message_id', '')).startswith('offer-'):
-            items.append({'label': 'Chuyển đề nghị giá', 'detail': 'Đã gửi người bán', 'id': event.get('id')})
+            items.append({'label': 'Chuyển đề nghị giá', 'detail': 'Đã tạo tin nhắn cho người bán trong demo', 'id': event.get('id')})
         elif kind in {'HANDOFF', 'ESCALATION'}:
             items.append({'label': 'Chuyển kiểm tra thủ công', 'detail': payload.get('reason') or 'Cần người xử lý', 'id': event.get('id')})
     return items[-limit:]

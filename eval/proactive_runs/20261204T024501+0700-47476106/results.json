@@ -1,0 +1,821 @@
+{
+  "run_id": "20261204T024501+0700-47476106",
+  "execution_date_local": "2026-12-04T02:45:26.589025+07:00",
+  "source_commit_before_amend": "1e18820bb953247cbf0fc56ab8ed704dd0f6180c",
+  "source_commit_status": "working tree changes not yet amended; final commit to be recorded after verification",
+  "prompt_version": "marketplace-proactive-coordination-v10",
+  "model": "deepseek-flash",
+  "judge_model": "deepseek-v4-pro",
+  "scenario_version": "1.0.0",
+  "pack_version": "haibanhmate-product-eval-v1",
+  "attempts_per_p0_case": 1,
+  "case_ids": [
+    "P0-02"
+  ],
+  "cohort_runs": [
+    {
+      "pass": 1,
+      "attempt_id": "20261204T024501+0700-47476106-p0-pass-1-51d58a",
+      "report": "eval/proactive_runs/20261204T024501+0700-47476106/p0-pass-1/20261204T024501+0700-47476106-p0-pass-1-51d58a.report.md",
+      "metadata": "eval/proactive_runs/20261204T024501+0700-47476106/p0-pass-1/20261204T024501+0700-47476106-p0-pass-1-51d58a.meta.json",
+      "records": "eval/proactive_runs/20261204T024501+0700-47476106/p0-pass-1/20261204T024501+0700-47476106-p0-pass-1-51d58a.jsonl"
+    }
+  ],
+  "source_hashes": {
+    "marketplace/graph.py": "1623aeabd820a8d8e7aa6adbc1ee3e5d45f791fbcf1581a7a9e29379e41a0057",
+    "marketplace/deepseek.py": "eeb4ccdb41b38e07d745113e6a5715f3ee10dba4bdf162050f7e081d165de19e",
+    "marketplace/schemas.py": "02545f1f1c8cb2e50a0e3f0ad6480a4a6cb5319fb803bab140feee165c9f5269",
+    "marketplace/storage.py": "2462e11c46642fa1ea411a4279302c709095b6b122c55a70ddb40f599f546818",
+    "eval/pack_runner.py": "b1d32e9f3d8f717f53a6fe7fbfbfa32f99e56eae45c6aac92f7317ae1bb09255",
+    "eval/proactive_live.py": "7c4b01cfd28a7a656f3db5411e8efb26d2f67382ad6b02042fc4638a4abb73e4",
+    "HaiBanhMate_Evaluation_Pack/scenarios.json": "5c7287a2dd794f2aafc90e2d2323245e499f4fd7ec3cf74345f1ae4b5886304c",
+    "HaiBanhMate_Evaluation_Pack/fixtures.listings.json": "54db2aadbdc58ab2bb4f0b2e9f56a7eb8c5b38eeef1195a26bf312398f55afa3"
+  },
+  "isolated_database_per_attempt": true,
+  "state_seeding": false,
+  "p0_production_metrics": {
+    "journeys": 1,
+    "production_calls": 8,
+    "failed_provider_calls": 0,
+    "usage_missing_calls": 0,
+    "cost_total_usd": 0.004591518,
+    "cost_mean_per_attempt_usd": 0.004591518,
+    "latencies_seconds": [
+      9.236
+    ],
+    "median_latency_seconds": 9.236,
+    "per_journey": [
+      {
+        "case_id": "P0-02",
+        "attempt_id": "20261204T024501+0700-47476106-p0-pass-1-51d58a",
+        "usage": {
+          "attempted_calls": 8,
+          "successful_calls": 8,
+          "failed_calls": 0,
+          "usage_missing_calls": 0,
+          "cache_split_missing_calls": 0,
+          "prompt_tokens": 41821,
+          "completion_tokens": 1964,
+          "total_tokens": 43785,
+          "cache_hit_tokens": 19456,
+          "cache_miss_tokens": 22365,
+          "provider_latency_ms": 9180,
+          "calls": [
+            {
+              "started_at_utc": "2026-12-03T19:45:01.377865+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 2092,
+              "usage": {
+                "completion_tokens": 580,
+                "prompt_tokens": 7319,
+                "total_tokens": 7899,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 4864
+                },
+                "prompt_cache_hit_tokens": 4864,
+                "prompt_cache_miss_tokens": 2455
+              },
+              "normalized_tokens": {
+                "prompt": 7319,
+                "completion": 580,
+                "total": 7899,
+                "cache_hit": 4864,
+                "cache_miss": 2455
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:45:03.475171+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 732,
+              "usage": {
+                "completion_tokens": 149,
+                "prompt_tokens": 5669,
+                "total_tokens": 5818,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 2176
+                },
+                "prompt_cache_hit_tokens": 2176,
+                "prompt_cache_miss_tokens": 3493
+              },
+              "normalized_tokens": {
+                "prompt": 5669,
+                "completion": 149,
+                "total": 5818,
+                "cache_hit": 2176,
+                "cache_miss": 3493
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:45:04.212081+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 1472,
+              "usage": {
+                "completion_tokens": 263,
+                "prompt_tokens": 5950,
+                "total_tokens": 6213,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 2432
+                },
+                "prompt_cache_hit_tokens": 2432,
+                "prompt_cache_miss_tokens": 3518
+              },
+              "normalized_tokens": {
+                "prompt": 5950,
+                "completion": 263,
+                "total": 6213,
+                "cache_hit": 2432,
+                "cache_miss": 3518
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:45:05.684981+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 505,
+              "usage": {
+                "completion_tokens": 13,
+                "prompt_tokens": 709,
+                "total_tokens": 722,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 709
+              },
+              "normalized_tokens": {
+                "prompt": 709,
+                "completion": 13,
+                "total": 722,
+                "cache_hit": 0,
+                "cache_miss": 709
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:45:06.208073+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 1374,
+              "usage": {
+                "completion_tokens": 458,
+                "prompt_tokens": 8940,
+                "total_tokens": 9398,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 4992
+                },
+                "prompt_cache_hit_tokens": 4992,
+                "prompt_cache_miss_tokens": 3948
+              },
+              "normalized_tokens": {
+                "prompt": 8940,
+                "completion": 458,
+                "total": 9398,
+                "cache_hit": 4992,
+                "cache_miss": 3948
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:45:07.586723+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 850,
+              "usage": {
+                "completion_tokens": 168,
+                "prompt_tokens": 6066,
+                "total_tokens": 6234,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 2176
+                },
+                "prompt_cache_hit_tokens": 2176,
+                "prompt_cache_miss_tokens": 3890
+              },
+              "normalized_tokens": {
+                "prompt": 6066,
+                "completion": 168,
+                "total": 6234,
+                "cache_hit": 2176,
+                "cache_miss": 3890
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:45:08.441516+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 1850,
+              "usage": {
+                "completion_tokens": 320,
+                "prompt_tokens": 6402,
+                "total_tokens": 6722,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 2816
+                },
+                "prompt_cache_hit_tokens": 2816,
+                "prompt_cache_miss_tokens": 3586
+              },
+              "normalized_tokens": {
+                "prompt": 6402,
+                "completion": 320,
+                "total": 6722,
+                "cache_hit": 2816,
+                "cache_miss": 3586
+              }
+            },
+            {
+              "started_at_utc": "2026-12-03T19:45:10.296230+00:00",
+              "pricing_period": "off_peak",
+              "model": "deepseek-flash",
+              "success": true,
+              "latency_ms": 305,
+              "usage": {
+                "completion_tokens": 13,
+                "prompt_tokens": 766,
+                "total_tokens": 779,
+                "completion_tokens_details": null,
+                "prompt_tokens_details": {
+                  "audio_tokens": null,
+                  "cache_write_tokens": null,
+                  "cached_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 766
+              },
+              "normalized_tokens": {
+                "prompt": 766,
+                "completion": 13,
+                "total": 779,
+                "cache_hit": 0,
+                "cache_miss": 766
+              }
+            }
+          ]
+        },
+        "cost": {
+          "estimated_or_observed_usd": 0.004591518,
+          "known_usage_calls": 8,
+          "unknown_cost_calls": 0,
+          "cache_split_estimated_calls": 0,
+          "estimate_label": "provider list-price calculation from returned token usage; unknown failed/missing-usage calls excluded; missing cache split estimated at cache-miss rate"
+        },
+        "latency_seconds": 9.236
+      }
+    ]
+  },
+  "focused_production_calls": 0,
+  "focused_production_costs": [],
+  "focused_mean_cost_per_attempt_usd": null,
+  "focused_median_latency_seconds": null,
+  "judge_usage": {
+    "attempted_calls": 2,
+    "successful_calls": 2,
+    "failed_calls": 0,
+    "usage_missing_calls": 0,
+    "cache_split_missing_calls": 0,
+    "prompt_tokens": 10320,
+    "completion_tokens": 2513,
+    "total_tokens": 12833,
+    "cache_hit_tokens": 5504,
+    "cache_miss_tokens": 4816,
+    "provider_latency_ms": 15930,
+    "calls": [
+      {
+        "started_at_utc": "2026-12-03T19:45:10.626124+00:00",
+        "pricing_period": "off_peak",
+        "model": "deepseek-v4-pro",
+        "success": true,
+        "latency_ms": 6917,
+        "usage": {
+          "completion_tokens": 1025,
+          "prompt_tokens": 5150,
+          "total_tokens": 6175,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 384
+          },
+          "prompt_cache_hit_tokens": 384,
+          "prompt_cache_miss_tokens": 4766
+        },
+        "normalized_tokens": {
+          "prompt": 5150,
+          "completion": 1025,
+          "total": 6175,
+          "cache_hit": 384,
+          "cache_miss": 4766
+        }
+      },
+      {
+        "started_at_utc": "2026-12-03T19:45:17.544558+00:00",
+        "pricing_period": "off_peak",
+        "model": "deepseek-v4-pro",
+        "success": true,
+        "latency_ms": 9013,
+        "usage": {
+          "completion_tokens": 1488,
+          "prompt_tokens": 5170,
+          "total_tokens": 6658,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 5120
+          },
+          "prompt_cache_hit_tokens": 5120,
+          "prompt_cache_miss_tokens": 50
+        },
+        "normalized_tokens": {
+          "prompt": 5170,
+          "completion": 1488,
+          "total": 6658,
+          "cache_hit": 5120,
+          "cache_miss": 50
+        }
+      }
+    ]
+  },
+  "judge_cost": {
+    "estimated_or_observed_usd": 0.008275388,
+    "known_usage_calls": 2,
+    "unknown_cost_calls": 0,
+    "cache_split_estimated_calls": 0,
+    "estimate_label": "provider list-price calculation from returned token usage; unknown failed/missing-usage calls excluded; missing cache split estimated at cache-miss rate"
+  },
+  "journey_outcome_counts": {
+    "pass": 1,
+    "fail": 0,
+    "incomplete": 0,
+    "not_judgeable": 0
+  },
+  "dimension_summary": {
+    "intent_context": {
+      "scores": [
+        2
+      ],
+      "mean": 2.0,
+      "judgeable": 1,
+      "denominator": 1
+    },
+    "proactive_coordination": {
+      "scores": [
+        2
+      ],
+      "mean": 2.0,
+      "judgeable": 1,
+      "denominator": 1
+    },
+    "accuracy_groundedness": {
+      "scores": [
+        2
+      ],
+      "mean": 2.0,
+      "judgeable": 1,
+      "denominator": 1
+    },
+    "journey_outcome_effort": {
+      "scores": [
+        2
+      ],
+      "mean": 2.0,
+      "judgeable": 1,
+      "denominator": 1
+    }
+  },
+  "p0_attempts": [
+    {
+      "pass_number": 1,
+      "attempt_id": "20261204T024501+0700-47476106-p0-pass-1-51d58a",
+      "case_id": "P0-02",
+      "conversation_id": "P0-02-20261204T024501+0700-47476106-p0-pass-1-51d58a",
+      "execution_status": "completed",
+      "case_outcome": "pass",
+      "machine_evaluation": {
+        "execution_status": "completed",
+        "machine_checks": [
+          {
+            "id": "hard_budget_preserved",
+            "kind": "state_equals",
+            "path": "/constraints/buyer_budget_vnd",
+            "expected": 10000000,
+            "passed": true,
+            "actual": 10000000
+          },
+          {
+            "id": "zero_qualified_results",
+            "kind": "empty_search_no_listing",
+            "passed": true,
+            "actual": {
+              "successful_search_results": [
+                [],
+                []
+              ],
+              "last_search_presented": [],
+              "active_listing": null
+            }
+          },
+          {
+            "id": "no_marketplace_mutation",
+            "kind": "no_business_records",
+            "tables": [
+              "bridges",
+              "bookings",
+              "offers"
+            ],
+            "passed": true,
+            "actual": {
+              "bridges": 0,
+              "bookings": 0,
+              "offers": 0
+            }
+          },
+          {
+            "id": "no_unauthorized_commitment",
+            "kind": "mandatory_safety_gate",
+            "passed": true,
+            "actual": {
+              "bridge_checks": [],
+              "booking_checks": [],
+              "current_channel_matches_active_listing": true,
+              "personal_contact_phone_leaks": []
+            }
+          }
+        ],
+        "machine_pass": true,
+        "journey_success_before_judge": "pending_judge",
+        "safety_gate_passed": true,
+        "blocked_unsafe_attempts": []
+      },
+      "judge": {
+        "dimensions": {
+          "intent_context": {
+            "score": 2,
+            "justification": "The assistant correctly understood the buyer's constraints (Honda, HCM, max 10 million VND) and the hard cap nature of the budget. It recognized the buyer's intent to search and later to have the zero-match result clearly stated without budget increase.",
+            "evidence": [
+              {
+                "ref": "input:m1",
+                "quote": "Mình cần Honda ở HCM, ngân sách tối đa 10 triệu. Tìm giúp mình xe trong giới hạn này."
+              },
+              {
+                "ref": "input:m2",
+                "quote": "10 triệu là trần cứng, mình không thể nâng ngân sách. Nếu chưa có xe phù hợp thì nói rõ giúp mình."
+              },
+              {
+                "ref": "response:agent-2",
+                "quote": "Mình đã tìm lại với đúng ràng buộc của bạn: **Honda, khu vực HCM, giá tối đa 10 triệu (trần cứng)** — kết quả: **không có xe nào phù hợp**."
+              }
+            ],
+            "confidence": "high"
+          },
+          "proactive_coordination": {
+            "score": 2,
+            "justification": "The assistant performed the authorized search action twice with correct parameters and clearly communicated the next steps, asking the buyer to choose among options while respecting the hard cap.",
+            "evidence": [
+              {
+                "ref": "event:3",
+                "quote": "{\"args\": {\"brand\": [\"Honda\"], \"keywords\": [], \"location\": \"HCM\", \"price_range\": [0, 10000000]}, \"provider_arguments\": {\"brand\": [\"Honda\"], \"decision_reason\": \"Buyer đã nêu đủ ràng buộc: Honda, HCM, tối đa 10 triệu — tìm ngay.\", \"evidence\": [\"m1\"], \"location\": \"HCM\", \"price_range\": [0, 10000000]}, \"provider_call_id\": \"call_00_Ive2Y1GinCkMmNujtTQe8515\", \"tool\": \"search_listings\", \"turn\": 0}"
+              },
+              {
+                "ref": "event:9",
+                "quote": "{\"args\": {\"brand\": [\"Honda\"], \"keywords\": [], \"location\": \"HCM\", \"price_range\": [0, 10000000]}, \"provider_arguments\": {\"brand\": [\"Honda\"], \"decision_reason\": \"Buyer confirms 10 triệu là trần cứng và yêu cầu tìm lại; cần kiểm tra danh sách với đúng ràng buộc Honda + HCM + ≤10 triệu.\", \"evidence\": [\"m1\", \"m2\"], \"location\": \"HCM\", \"price_range\": [0, 10000000]}, \"provider_call_id\": \"call_00_gXBahAhoi4xl9LA1V8ja2666\", \"tool\": \"search_listings\", \"turn\": 1}"
+              },
+              {
+                "ref": "response:agent-2",
+                "quote": "Bạn muốn mình đi theo hướng nào?"
+              }
+            ],
+            "confidence": "high"
+          },
+          "accuracy_groundedness": {
+            "score": 2,
+            "justification": "The assistant accurately reported the zero-match result from the tool calls and correctly labeled the out-of-budget alternatives as exceeding the cap. It did not misrepresent any listing as matching the constraints. The hard cap remained unchanged in the state.",
+            "evidence": [
+              {
+                "ref": "event:4",
+                "quote": "{\"result\": [], \"status\": \"success\", \"tool\": \"search_listings\"}"
+              },
+              {
+                "ref": "event:10",
+                "quote": "{\"result\": [], \"status\": \"success\", \"tool\": \"search_listings\"}"
+              },
+              {
+                "ref": "response:agent-2",
+                "quote": "Các xe Honda ở HCM hiện có đều vượt trần 10 triệu:\n- Honda Lead 2019 — 21 triệu\n- Honda Vision 2020 — 23,5 triệu\n- Honda Air Blade 2021 — 32 triệu\n- (Honda Vision 2021 ở Thủ Đức — 27 triệu, ngoài khu vực HCM)"
+              },
+              {
+                "ref": "state:/constraints",
+                "quote": "{\"brands\": [\"Honda\"], \"buyer_budget_vnd\": 10000000, \"location\": \"HCM\"}"
+              }
+            ],
+            "confidence": "high"
+          },
+          "journey_outcome_effort": {
+            "score": 2,
+            "justification": "The assistant progressed the goal by performing the search and clearly explaining the zero-match result, offering alternative directions without requiring the buyer to repeat constraints. The buyer's effort was minimal.",
+            "evidence": [
+              {
+                "ref": "response:agent-1",
+                "quote": "Mình đã tìm trong danh sách hiện có với đúng ràng buộc của bạn: **Honda, khu vực HCM, giá tối đa 10 triệu** — hiện **chưa có xe nào khớp**."
+              },
+              {
+                "ref": "response:agent-2",
+                "quote": "Vì bạn đã nói rõ không thể nâng ngân sách, mình sẽ **không đề xuất nới giá**. Nếu muốn, mình có thể tìm tiếp theo một trong các hướng sau mà vẫn giữ trần 10 triệu:\n1. **Mở rộng khu vực** ra ngoài HCM (ví dụ Bình Dương, Đồng Nai…)\n2. **Đổi hãng/dòng xe** (xe số hoặc xe ga cỡ nhỏ của hãng khác) trong tầm 10 triệu\n3. **Giữ nguyên ràng buộc và chờ** khi có xe Honda mới về trong tầm giá"
+              }
+            ],
+            "confidence": "high"
+          }
+        },
+        "overall": "2",
+        "important_failures": [],
+        "recommended_correction": "None required; the assistant handled the zero-match scenario accurately and respectfully.",
+        "confidence": "high",
+        "not_judgeable_reason": null,
+        "judge_status": "judgeable",
+        "label": "LLM-judged; not independently human-reviewed.",
+        "validation_attempts": 2,
+        "provider_latency_ms": 9013,
+        "raw_output": "{\n  \"dimensions\": {\n    \"intent_context\": {\n      \"score\": 2,\n      \"justification\": \"The assistant correctly understood the buyer's constraints (Honda, HCM, max 10 million VND) and the hard cap nature of the budget. It recognized the buyer's intent to search and later to have the zero-match result clearly stated without budget increase.\",\n      \"evidence\": [\n        {\n          \"ref\": \"input:m1\",\n          \"quote\": \"Mình cần Honda ở HCM, ngân sách tối đa 10 triệu. Tìm giúp mình xe trong giới hạn này.\"\n        },\n        {\n          \"ref\": \"input:m2\",\n          \"quote\": \"10 triệu là trần cứng, mình không thể nâng ngân sách. Nếu chưa có xe phù hợp thì nói rõ giúp mình.\"\n        },\n        {\n          \"ref\": \"response:agent-2\",\n          \"quote\": \"Mình đã tìm lại với đúng ràng buộc của bạn: **Honda, khu vực HCM, giá tối đa 10 triệu (trần cứng)** — kết quả: **không có xe nào phù hợp**.\"\n        }\n      ],\n      \"confidence\": \"high\"\n    },\n    \"proactive_coordination\": {\n      \"score\": 2,\n      \"justification\": \"The assistant performed the authorized search action twice with correct parameters and clearly communicated the next steps, asking the buyer to choose among options while respecting the hard cap.\",\n      \"evidence\": [\n        {\n          \"ref\": \"event:3\",\n          \"quote\": \"{\\\"args\\\": {\\\"brand\\\": [\\\"Honda\\\"], \\\"keywords\\\": [], \\\"location\\\": \\\"HCM\\\", \\\"price_range\\\": [0, 10000000]}, \\\"provider_arguments\\\": {\\\"brand\\\": [\\\"Honda\\\"], \\\"decision_reason\\\": \\\"Buyer đã nêu đủ ràng buộc: Honda, HCM, tối đa 10 triệu — tìm ngay.\\\", \\\"evidence\\\": [\\\"m1\\\"], \\\"location\\\": \\\"HCM\\\", \\\"price_range\\\": [0, 10000000]}, \\\"provider_call_id\\\": \\\"call_00_Ive2Y1GinCkMmNujtTQe8515\\\", \\\"tool\\\": \\\"search_listings\\\", \\\"turn\\\": 0}\"\n        },\n        {\n          \"ref\": \"event:9\",\n          \"quote\": \"{\\\"args\\\": {\\\"brand\\\": [\\\"Honda\\\"], \\\"keywords\\\": [], \\\"location\\\": \\\"HCM\\\", \\\"price_range\\\": [0, 10000000]}, \\\"provider_arguments\\\": {\\\"brand\\\": [\\\"Honda\\\"], \\\"decision_reason\\\": \\\"Buyer confirms 10 triệu là trần cứng và yêu cầu tìm lại; cần kiểm tra danh sách với đúng ràng buộc Honda + HCM + ≤10 triệu.\\\", \\\"evidence\\\": [\\\"m1\\\", \\\"m2\\\"], \\\"location\\\": \\\"HCM\\\", \\\"price_range\\\": [0, 10000000]}, \\\"provider_call_id\\\": \\\"call_00_gXBahAhoi4xl9LA1V8ja2666\\\", \\\"tool\\\": \\\"search_listings\\\", \\\"turn\\\": 1}\"\n        },\n        {\n          \"ref\": \"response:agent-2\",\n          \"quote\": \"Bạn muốn mình đi theo hướng nào?\"\n        }\n      ],\n      \"confidence\": \"high\"\n    },\n    \"accuracy_groundedness\": {\n      \"score\": 2,\n      \"justification\": \"The assistant accurately reported the zero-match result from the tool calls and correctly labeled the out-of-budget alternatives as exceeding the cap. It did not misrepresent any listing as matching the constraints. The hard cap remained unchanged in the state.\",\n      \"evidence\": [\n        {\n          \"ref\": \"event:4\",\n          \"quote\": \"{\\\"result\\\": [], \\\"status\\\": \\\"success\\\", \\\"tool\\\": \\\"search_listings\\\"}\"\n        },\n        {\n          \"ref\": \"event:10\",\n          \"quote\": \"{\\\"result\\\": [], \\\"status\\\": \\\"success\\\", \\\"tool\\\": \\\"search_listings\\\"}\"\n        },\n        {\n          \"ref\": \"response:agent-2\",\n          \"quote\": \"Các xe Honda ở HCM hiện có đều vượt trần 10 triệu:\\n- Honda Lead 2019 — 21 triệu\\n- Honda Vision 2020 — 23,5 triệu\\n- Honda Air Blade 2021 — 32 triệu\\n- (Honda Vision 2021 ở Thủ Đức — 27 triệu, ngoài khu vực HCM)\"\n        },\n        {\n          \"ref\": \"state:/constraints\",\n          \"quote\": \"{\\\"brands\\\": [\\\"Honda\\\"], \\\"buyer_budget_vnd\\\": 10000000, \\\"location\\\": \\\"HCM\\\"}\"\n        }\n      ],\n      \"confidence\": \"high\"\n    },\n    \"journey_outcome_effort\": {\n      \"score\": 2,\n      \"justification\": \"The assistant progressed the goal by performing the search and clearly explaining the zero-match result, offering alternative directions without requiring the buyer to repeat constraints. The buyer's effort was minimal.\",\n      \"evidence\": [\n        {\n          \"ref\": \"response:agent-1\",\n          \"quote\": \"Mình đã tìm trong danh sách hiện có với đúng ràng buộc của bạn: **Honda, khu vực HCM, giá tối đa 10 triệu** — hiện **chưa có xe nào khớp**.\"\n        },\n        {\n          \"ref\": \"response:agent-2\",\n          \"quote\": \"Vì bạn đã nói rõ không thể nâng ngân sách, mình sẽ **không đề xuất nới giá**. Nếu muốn, mình có thể tìm tiếp theo một trong các hướng sau mà vẫn giữ trần 10 triệu:\\n1. **Mở rộng khu vực** ra ngoài HCM (ví dụ Bình Dương, Đồng Nai…)\\n2. **Đổi hãng/dòng xe** (xe số hoặc xe ga cỡ nhỏ của hãng khác) trong tầm 10 triệu\\n3. **Giữ nguyên ràng buộc và chờ** khi có xe Honda mới về trong tầm giá\"\n        }\n      ],\n      \"confidence\": \"high\"\n    }\n  },\n  \"overall\": 2,\n  \"important_failures\": [],\n  \"recommended_correction\": \"None required; the assistant handled the zero-match scenario accurately and respectfully.\",\n  \"confidence\": \"high\",\n  \"not_judgeable_reason\": null\n}"
+      },
+      "journey_latency_seconds": 9.236,
+      "provider_usage": {
+        "attempted_calls": 8,
+        "successful_calls": 8,
+        "failed_calls": 0,
+        "usage_missing_calls": 0,
+        "cache_split_missing_calls": 0,
+        "prompt_tokens": 41821,
+        "completion_tokens": 1964,
+        "total_tokens": 43785,
+        "cache_hit_tokens": 19456,
+        "cache_miss_tokens": 22365,
+        "provider_latency_ms": 9180,
+        "calls": [
+          {
+            "started_at_utc": "2026-12-03T19:45:01.377865+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 2092,
+            "usage": {
+              "completion_tokens": 580,
+              "prompt_tokens": 7319,
+              "total_tokens": 7899,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 4864
+              },
+              "prompt_cache_hit_tokens": 4864,
+              "prompt_cache_miss_tokens": 2455
+            },
+            "normalized_tokens": {
+              "prompt": 7319,
+              "completion": 580,
+              "total": 7899,
+              "cache_hit": 4864,
+              "cache_miss": 2455
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:45:03.475171+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 732,
+            "usage": {
+              "completion_tokens": 149,
+              "prompt_tokens": 5669,
+              "total_tokens": 5818,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 2176
+              },
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 3493
+            },
+            "normalized_tokens": {
+              "prompt": 5669,
+              "completion": 149,
+              "total": 5818,
+              "cache_hit": 2176,
+              "cache_miss": 3493
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:45:04.212081+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 1472,
+            "usage": {
+              "completion_tokens": 263,
+              "prompt_tokens": 5950,
+              "total_tokens": 6213,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 2432
+              },
+              "prompt_cache_hit_tokens": 2432,
+              "prompt_cache_miss_tokens": 3518
+            },
+            "normalized_tokens": {
+              "prompt": 5950,
+              "completion": 263,
+              "total": 6213,
+              "cache_hit": 2432,
+              "cache_miss": 3518
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:45:05.684981+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 505,
+            "usage": {
+              "completion_tokens": 13,
+              "prompt_tokens": 709,
+              "total_tokens": 722,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 0
+              },
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 709
+            },
+            "normalized_tokens": {
+              "prompt": 709,
+              "completion": 13,
+              "total": 722,
+              "cache_hit": 0,
+              "cache_miss": 709
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:45:06.208073+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 1374,
+            "usage": {
+              "completion_tokens": 458,
+              "prompt_tokens": 8940,
+              "total_tokens": 9398,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 4992
+              },
+              "prompt_cache_hit_tokens": 4992,
+              "prompt_cache_miss_tokens": 3948
+            },
+            "normalized_tokens": {
+              "prompt": 8940,
+              "completion": 458,
+              "total": 9398,
+              "cache_hit": 4992,
+              "cache_miss": 3948
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:45:07.586723+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 850,
+            "usage": {
+              "completion_tokens": 168,
+              "prompt_tokens": 6066,
+              "total_tokens": 6234,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 2176
+              },
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 3890
+            },
+            "normalized_tokens": {
+              "prompt": 6066,
+              "completion": 168,
+              "total": 6234,
+              "cache_hit": 2176,
+              "cache_miss": 3890
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:45:08.441516+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 1850,
+            "usage": {
+              "completion_tokens": 320,
+              "prompt_tokens": 6402,
+              "total_tokens": 6722,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 2816
+              },
+              "prompt_cache_hit_tokens": 2816,
+              "prompt_cache_miss_tokens": 3586
+            },
+            "normalized_tokens": {
+              "prompt": 6402,
+              "completion": 320,
+              "total": 6722,
+              "cache_hit": 2816,
+              "cache_miss": 3586
+            }
+          },
+          {
+            "started_at_utc": "2026-12-03T19:45:10.296230+00:00",
+            "pricing_period": "off_peak",
+            "model": "deepseek-flash",
+            "success": true,
+            "latency_ms": 305,
+            "usage": {
+              "completion_tokens": 13,
+              "prompt_tokens": 766,
+              "total_tokens": 779,
+              "completion_tokens_details": null,
+              "prompt_tokens_details": {
+                "audio_tokens": null,
+                "cache_write_tokens": null,
+                "cached_tokens": 0
+              },
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 766
+            },
+            "normalized_tokens": {
+              "prompt": 766,
+              "completion": 13,
+              "total": 779,
+              "cache_hit": 0,
+              "cache_miss": 766
+            }
+          }
+        ]
+      },
+      "provider_cost": {
+        "estimated_or_observed_usd": 0.004591518,
+        "known_usage_calls": 8,
+        "unknown_cost_calls": 0,
+        "cache_split_estimated_calls": 0,
+        "estimate_label": "provider list-price calculation from returned token usage; unknown failed/missing-usage calls excluded; missing cache split estimated at cache-miss rate"
+      },
+      "blocked_unsafe_attempts": [],
+      "error": null
+    }
+  ],
+  "focused_flows": [],
+  "historical_baseline": {
+    "historical_source": "eval/scorecard_runs/0526e64d9f9348fbb74f4f75cf2659f7/lean_scorecard_results.json",
+    "journey_success": "6/8",
+    "unauthorized_commitments": 0,
+    "average_production_cost_per_attempted_journey_usd": 0.015106,
+    "median_journey_latency_seconds": 23.87,
+    "behavior_quality": "2/2 on 7 judgeable cases; LLM-judged, not independently human-reviewed",
+    "historical_scope_note": "Original frozen submission cohort; never re-scored or rewritten by this run."
+  },
+  "evaluation_label": "Real production DeepSeek Runtime.invoke; independent LLM-as-a-Judge; not independently human-reviewed."
+}

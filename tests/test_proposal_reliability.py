@@ -119,7 +119,7 @@ def _connected_trace(rt, cid):
     return _invoke(rt, cid, "seller-consent", "seller", "Mình đồng ý dùng chat trên nền tảng")["channel_id"]
 
 
-def test_p006_semantic_proposals_persist_without_action_tool_and_revised_confirmation_is_scoped(tmp_path):
+def test_p006_changed_proposal_requires_fresh_confirmations_then_books_once(tmp_path):
     rt = _runtime(tmp_path)
     try:
         cid = "p006-regression"
@@ -165,13 +165,17 @@ def test_p006_semantic_proposals_persist_without_action_tool_and_revised_confirm
             rt, cid, "p0-m9", "seller",
             "Mình xác nhận lịch mới 11:00 tại Quán cà phê A", channel,
         )
-        assert seller["pending_confirmations"] == {
-            "buyer": seller["pending_confirmations"]["buyer"],
-            "seller": seller["pending_confirmations"]["seller"],
-        }
+        assert seller["lead_stage"] == "booked"
+        assert seller["booking_id"]
         assert seller["action_receipts"]["missing_confirmations"] == []
-        assert seller["action_receipts"]["booking"]["committed"] is False
-        assert rt.storage.count("bookings") == 0
+        assert seller["action_receipts"]["booking"]["committed"] is True
+        assert seller["action_receipts"]["booking"]["booking_id"] == seller["booking_id"]
+        assert rt.storage.count("bookings") == 1
+        confirmation_rows = rt.storage.conn.execute(
+            "SELECT participant,proposal_id FROM confirmations WHERE conversation_id=?", (cid,)
+        ).fetchall()
+        assert {row["participant"] for row in confirmation_rows} == {"buyer", "seller"}
+        assert len({row["proposal_id"] for row in confirmation_rows}) == 1
         assert before_change["status"] == "pending"
     finally:
         rt.close()
