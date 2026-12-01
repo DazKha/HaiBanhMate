@@ -71,6 +71,15 @@ def test_dual_lanes_keep_private_and_historical_messages_in_own_lane():
     ]
 
 
+def test_historical_agent_appears_only_in_assumed_audience_lane():
+    state = {'recent_messages': [
+        {'sender': 'agent', 'audience': 'demo_history', 'fixture_audience': 'buyer', 'text': 'prior answer to buyer'},
+        {'sender': 'agent', 'audience': 'demo_history', 'text': 'audience unknown'},
+    ]}
+    assert [m['text'] for m in visible_messages(state, 'buyer')] == ['prior answer to buyer']
+    assert visible_messages(state, 'seller') == []
+
+
 def test_activity_strip_shows_business_actions_without_raw_message_noise():
     events = [
         {'id': 1, 'event_type': 'USER_MESSAGE', 'payload': {'text': 'hello'}},

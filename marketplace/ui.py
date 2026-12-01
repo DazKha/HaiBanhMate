@@ -79,7 +79,7 @@ def visible_messages(state: dict, role: str) -> list[dict]:
         sender = message.get('sender')
         audience = message.get('audience')
         if audience == 'demo_history':
-            if sender == role:
+            if sender == role or (sender == 'agent' and message.get('fixture_audience') == role):
                 visible.append(message)
         elif audience == 'shared_channel' or sender == role or (sender == 'agent' and audience == role):
             visible.append(message)

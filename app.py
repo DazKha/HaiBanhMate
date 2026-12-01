@@ -113,7 +113,8 @@ def render_lane(lane_role, title):
             avatar = ':material/smart_toy:' if sender == 'agent' else ':material/person:'
             with st.chat_message(bubble_side, avatar=avatar):
                 sender_label = 'Trợ lý' if sender == 'agent' else 'Người mua' if sender == 'buyer' else 'Người bán'
-                visibility = ('Bối cảnh lịch sử' if audience == 'demo_history' else
+                visibility = ('Bối cảnh lịch sử · người nhận giả định' if audience == 'demo_history' and sender == 'agent' else
+                              'Bối cảnh lịch sử' if audience == 'demo_history' else
                               'Kênh chung' if audience == 'shared_channel' else 'Riêng với trợ lý')
                 st.caption(f'{sender_label} · {visibility}')
                 st.write(msg.get('text', ''))

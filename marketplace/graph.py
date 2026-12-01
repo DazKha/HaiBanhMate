@@ -47,7 +47,19 @@ class Runtime:
   """Load the source transcript once as clearly labeled, non-shared demo context."""
   if source_cid not in {'c1','c2','c3'}: return self.get_state(cid)
   state=self.get_state(cid) or self._initial(cid)
-  if state.get('demo_context_source')==source_cid: return state
+  audience_map=self.metadata.get('historical_agent_audience_assumptions',{}).get(source_cid,{})
+  if state.get('demo_context_source')==source_cid:
+   changed=[]
+   for item in state.get('recent_messages',[]):
+    assumed=audience_map.get(item.get('message_id')) if item.get('audience')=='demo_history' and item.get('sender')=='agent' else None
+    if assumed and item.get('fixture_audience')!=assumed:
+     item['fixture_audience']=assumed; changed.append(item['message_id'])
+   if changed:
+    state['state_version']=state.get('state_version',0)+1
+    self.graph.update_state(self.config(cid),{'recent_messages':state['recent_messages'],'state_version':state['state_version']})
+    self.storage.event(cid,'STATE_UPDATE',{'reason':'demo_history_audience_backfill','message_ids':changed,'state_version':state['state_version']})
+    return self.get_state(cid)
+   return state
   history_path=Path(__file__).resolve().parents[1]/'data/chat_history.jsonl'
   source=[json.loads(line) for line in history_path.read_text().splitlines() if line.strip()]
   source=[item for item in source if item.get('conversation_id')==source_cid]
@@ -58,8 +70,12 @@ class Runtime:
                           'seller':fixture_participants.get('seller_id',state['participants']['seller'])}
   messages=[]
   for index,item in enumerate(source,1):
-   messages.append({**item,'conversation_id':cid,'message_id':f'fixture-{source_cid}-{index}',
-                    'audience':'demo_history','channel_id':None,'fixture_source_conversation_id':source_cid})
+   message_id=f'fixture-{source_cid}-{index}'
+   message={**item,'conversation_id':cid,'message_id':message_id,
+            'audience':'demo_history','channel_id':None,'fixture_source_conversation_id':source_cid}
+   if item.get('sender')=='agent' and message_id in audience_map:
+    message['fixture_audience']=audience_map[message_id]
+   messages.append(message)
   existing=[item for item in state.get('recent_messages',[]) if item.get('audience')!='demo_history']
   state['recent_messages']=messages+existing
   state['demo_context_source']=source_cid

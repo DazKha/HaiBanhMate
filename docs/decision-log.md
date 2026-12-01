@@ -404,3 +404,9 @@ Deliver a README containing the problem hypothesis, scope, assumptions, architec
 **Search decision:** Search keywords are normalized with case folding, accent stripping and `đ`→`d`. Every keyword must match a real listing field (AND), alongside all structured filters and hard constraints. Unknown terms return empty results. This is tool filtering, not conversation interpretation.
 
 **Verification:** Current prompt `marketplace-offer-relay-v3`: full offline suite passed **92/92** on each of three consecutive runs; historical replay **12/12** state fields and **8/8** actions; offline happy path booked once; memory smoke passed three compactions and restart; exported schemas matched the models. A focused live offer lifecycle passed after one observed source-reference bug was fixed. An unseeded live journey failed to book on its first attempt and booked once on its second; both outcomes are retained in `eval/report.md`. Earlier sections and their counts are historical, including the old savepoint and regex statements, which this decision supersedes.
+
+## 22. Display historical agent replies in the two-lane demo (2026-12-01)
+
+**Observed issue:** The source transcript labels agent messages but has no recipient. The two-lane UI hid them to avoid implying shared visibility, leaving the loaded conversation difficult to follow.
+
+**Decision:** Add display-only recipient assumptions for the four historical agent replies to `data/metadata.json`; each is addressed to the buyer based on its surrounding exchange. Keep `audience=demo_history` and `channel_id=None`. Label each visible reply as a historical message with an assumed recipient. Existing demo checkpoints receive the metadata on refresh without importing the source again. These assumptions do not count as channel consent, tool evidence or a verified delivery record. This supersedes the earlier presentation of historical context to both role views.

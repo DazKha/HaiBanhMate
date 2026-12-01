@@ -19,6 +19,7 @@ def test_streamlit_chat_search_selection_and_role_consented_bridge(tmp_path,monk
     assert at.title[0].value=='VuCar'
     assert {widget.key for widget in at.chat_input} == {'buyer_input', 'seller_input'}
     assert any('Tìm xe' in item.value for item in at.markdown)
+    assert any('Dạ bạn có ưu tiên hãng' in item.value for item in at.markdown)
     send(at,'Tìm Honda tối đa 26tr ở HCM')
     runtime=at.session_state['runtime']; cid=at.session_state['conversation_id']; state=runtime.get_state(cid)
     assert state['last_search_results']
@@ -45,3 +46,18 @@ def test_scenario_picker_changes_thread(tmp_path, monkeypatch):
     assert sum(item.get('audience')=='demo_history' for item in state['recent_messages'])==5
     at.session_state['runtime'].ensure_demo_context(cid,'c2')
     assert at.session_state['runtime'].storage.conn.execute("SELECT COUNT(*) FROM events WHERE conversation_id=? AND event_type='DEMO_CONTEXT_IMPORTED'",(cid,)).fetchone()[0]==1
+
+
+def test_existing_demo_run_backfills_historical_agent_audience(tmp_path, monkeypatch):
+    monkeypatch.setenv('MARKETPLACE_DB', str(tmp_path/'backfill.sqlite'))
+    monkeypatch.setattr(graph_module, 'DeepSeekAgent', lambda: DeterministicConversationDouble())
+    at = AppTest.from_file(Path(__file__).resolve().parents[1]/'app.py', default_timeout=10).run()
+    runtime = at.session_state['runtime']
+    cid = at.session_state['conversation_id']
+    state = runtime.get_state(cid)
+    old = [{key: value for key, value in item.items() if key != 'fixture_audience'}
+           for item in state['recent_messages']]
+    runtime.graph.update_state(runtime.config(cid), {'recent_messages': old})
+    updated = runtime.ensure_demo_context(cid, 'c1')
+    agent = [item for item in updated['recent_messages'] if item['sender'] == 'agent']
+    assert [item['fixture_audience'] for item in agent] == ['buyer', 'buyer']
