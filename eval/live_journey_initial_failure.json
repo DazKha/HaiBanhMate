@@ -1,0 +1,83 @@
+{
+  "mode": "live-deepseek-unseeded",
+  "prompt_version": "marketplace-offer-relay-v3",
+  "harness_seeded_steps": [],
+  "steps": [
+    {
+      "step": 1,
+      "semantic_status": "applied",
+      "model_status": "ready",
+      "lead_stage": "searching",
+      "listing_id": null,
+      "action": "respond",
+      "tool": "search_listings",
+      "tool_status": "success"
+    },
+    {
+      "step": 2,
+      "semantic_status": "applied",
+      "model_status": "ready",
+      "lead_stage": "listing_selected",
+      "listing_id": "LEAD19",
+      "action": "respond",
+      "tool": "get_listing_detail",
+      "tool_status": "success"
+    },
+    {
+      "step": 3,
+      "semantic_status": "applied",
+      "model_status": "ready",
+      "lead_stage": "awaiting_channel_consent",
+      "listing_id": "LEAD19",
+      "action": "awaiting_seller_consent",
+      "tool": "create_chat_bridge",
+      "tool_status": "pending"
+    },
+    {
+      "step": 4,
+      "semantic_status": "applied",
+      "model_status": "ready",
+      "lead_stage": "connected",
+      "listing_id": "LEAD19",
+      "action": "respond",
+      "tool": "create_chat_bridge",
+      "tool_status": "success"
+    },
+    {
+      "step": 5,
+      "semantic_status": "applied",
+      "model_status": "ready",
+      "lead_stage": "connected",
+      "listing_id": "LEAD19",
+      "action": "respond",
+      "tool": null,
+      "tool_status": null
+    },
+    {
+      "step": 6,
+      "semantic_status": "applied",
+      "model_status": "ready",
+      "lead_stage": "viewing_proposed",
+      "listing_id": "LEAD19",
+      "action": "respond",
+      "tool": "book_appointment",
+      "tool_status": "success"
+    },
+    {
+      "step": 7,
+      "semantic_status": "applied",
+      "model_status": "ready",
+      "lead_stage": "viewing_proposed",
+      "listing_id": "LEAD19",
+      "action": "respond",
+      "tool": "book_appointment",
+      "tool_status": "success"
+    }
+  ],
+  "lead_stage": "viewing_proposed",
+  "channel_present": true,
+  "booking_present": false,
+  "booking_rows": 0,
+  "provider_calls": 20,
+  "passed": false
+}

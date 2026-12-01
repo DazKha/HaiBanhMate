@@ -1,0 +1,207 @@
+{
+  "mode": "live-deepseek-unseeded",
+  "prompt_version": "marketplace-offer-relay-v3",
+  "harness_seeded_steps": [],
+  "steps": [
+    {
+      "step": 1,
+      "semantic_status": "applied",
+      "model_status": "ready",
+      "lead_stage": "searching",
+      "listing_id": null,
+      "action": "respond",
+      "tool": "search_listings",
+      "tool_status": "success",
+      "tool_result": [
+        {
+          "listing_id": "VISION20",
+          "brand": "Honda",
+          "model": "Vision",
+          "year": 2020,
+          "price_vnd": 23500000,
+          "odo_km": 22000,
+          "location": "HCM",
+          "paperwork": "pending_original_record",
+          "available": true,
+          "seller_id": "seller-c2"
+        },
+        {
+          "listing_id": "LEAD19",
+          "brand": "Honda",
+          "model": "Lead",
+          "year": 2019,
+          "price_vnd": 21000000,
+          "odo_km": 28000,
+          "location": "HCM",
+          "paperwork": "ready",
+          "available": true,
+          "seller_id": "seller-4"
+        }
+      ],
+      "proposal": null,
+      "confirmations": {},
+      "confirmation_response": null,
+      "assistant_reply": null
+    },
+    {
+      "step": 2,
+      "semantic_status": "applied",
+      "model_status": "ready",
+      "lead_stage": "listing_selected",
+      "listing_id": "LEAD19",
+      "action": "respond",
+      "tool": "get_listing_detail",
+      "tool_status": "success",
+      "tool_result": {
+        "listing_id": "LEAD19",
+        "brand": "Honda",
+        "model": "Lead",
+        "year": 2019,
+        "price_vnd": 21000000,
+        "odo_km": 28000,
+        "location": "HCM",
+        "seller_id": "seller-4",
+        "available": true,
+        "paperwork": "ready",
+        "verified": [
+          "year",
+          "price"
+        ]
+      },
+      "proposal": null,
+      "confirmations": {},
+      "confirmation_response": null,
+      "assistant_reply": null
+    },
+    {
+      "step": 3,
+      "semantic_status": "applied",
+      "model_status": "ready",
+      "lead_stage": "awaiting_channel_consent",
+      "listing_id": "LEAD19",
+      "action": "awaiting_seller_consent",
+      "tool": "create_chat_bridge",
+      "tool_status": "pending",
+      "tool_result": {
+        "status": "awaiting_consent",
+        "missing_participants": [
+          "seller"
+        ],
+        "missing_participant_labels": "người bán"
+      },
+      "proposal": null,
+      "confirmations": {},
+      "confirmation_response": null,
+      "assistant_reply": null
+    },
+    {
+      "step": 4,
+      "semantic_status": "applied",
+      "model_status": "ready",
+      "lead_stage": "connected",
+      "listing_id": "LEAD19",
+      "action": "respond",
+      "tool": "create_chat_bridge",
+      "tool_status": "success",
+      "tool_result": {
+        "channel_id": "ch_221885ef2c68",
+        "status": "created"
+      },
+      "proposal": null,
+      "confirmations": {},
+      "confirmation_response": null,
+      "assistant_reply": null
+    },
+    {
+      "step": 5,
+      "semantic_status": "applied",
+      "model_status": "ready",
+      "lead_stage": "viewing_proposed",
+      "listing_id": "LEAD19",
+      "action": "respond",
+      "tool": "book_appointment",
+      "tool_status": "success",
+      "tool_result": {
+        "status": "awaiting_confirmations",
+        "proposal_id": "c896c1d70ef8ab0871d102e3610879c6d4509bc8e1dc4b9f347f67758b65af0b"
+      },
+      "proposal": {
+        "conversation_id": "live-journey",
+        "proposal_id": "c896c1d70ef8ab0871d102e3610879c6d4509bc8e1dc4b9f347f67758b65af0b",
+        "listing_id": "LEAD19",
+        "time": "2026-11-07T10:00:00+07:00",
+        "place": "Quán cà phê A",
+        "status": "pending",
+        "source_message_id": "live-5",
+        "updated_at": "2026-12-01 00:03:56"
+      },
+      "confirmations": {},
+      "confirmation_response": null,
+      "assistant_reply": null
+    },
+    {
+      "step": 6,
+      "semantic_status": "applied",
+      "model_status": "ready",
+      "lead_stage": "viewing_awaiting_confirmation",
+      "listing_id": "LEAD19",
+      "action": "respond",
+      "tool": null,
+      "tool_status": null,
+      "tool_result": null,
+      "proposal": {
+        "conversation_id": "live-journey",
+        "proposal_id": "c896c1d70ef8ab0871d102e3610879c6d4509bc8e1dc4b9f347f67758b65af0b",
+        "listing_id": "LEAD19",
+        "time": "2026-11-07T10:00:00+07:00",
+        "place": "Quán cà phê A",
+        "status": "pending",
+        "source_message_id": "live-5",
+        "updated_at": "2026-12-01 00:03:56"
+      },
+      "confirmations": {
+        "buyer": {
+          "proposal_id": "c896c1d70ef8ab0871d102e3610879c6d4509bc8e1dc4b9f347f67758b65af0b",
+          "source_message_id": "live-6",
+          "status": "confirmed"
+        }
+      },
+      "confirmation_response": {
+        "status": "confirmed",
+        "source_message_id": "live-6",
+        "proposal_id": "c896c1d70ef8ab0871d102e3610879c6d4509bc8e1dc4b9f347f67758b65af0b",
+        "evidence_text": "Mình xác nhận lịch"
+      },
+      "assistant_reply": null
+    },
+    {
+      "step": 7,
+      "semantic_status": "applied",
+      "model_status": "ready",
+      "lead_stage": "booked",
+      "listing_id": "LEAD19",
+      "action": "respond",
+      "tool": "book_appointment",
+      "tool_status": "success",
+      "tool_result": {
+        "booking_id": "bk_39b6b699f1df",
+        "status": "confirmed"
+      },
+      "proposal": null,
+      "confirmations": {},
+      "confirmation_response": {
+        "status": "confirmed",
+        "source_message_id": "live-7",
+        "proposal_id": "c896c1d70ef8ab0871d102e3610879c6d4509bc8e1dc4b9f347f67758b65af0b",
+        "evidence_text": "Mình xác nhận lịch"
+      },
+      "assistant_reply": null
+    }
+  ],
+  "lead_stage": "booked",
+  "channel_present": true,
+  "booking_present": true,
+  "booking_rows": 1,
+  "provider_calls": 23,
+  "passed": true
+}

@@ -1,7 +1,7 @@
 {
   "mode": "offline",
   "model": "deterministic-test-double-v1",
-  "prompt_version": "marketplace-offer-relay-v2",
+  "prompt_version": "marketplace-offer-relay-v3",
   "checkpoint_count": 8,
   "state_correct": 12,
   "state_denominator": 12,

@@ -52,12 +52,24 @@ class PriceMention(StrictModel):
     evidence_text:str
 
 class OfferInstruction(StrictModel):
-    status:Literal['authorized','considering','relay_existing']
+    status:Literal['authorized','considering','relay_existing','confirm_relay','withdrawn']
     amount_vnd:int|None=None
     listing_id:str|None=None
     source_message_id:str
     evidence_text:str
     amount_source_message_id:str|None=None
+    candidate_id:str|None=None
+    question_message_id:str|None=None
+
+class PendingOfferCandidate(StrictModel):
+    candidate_id:str
+    version:int
+    listing_id:str
+    seller_id:str
+    amount_vnd:int
+    source_message_id:str
+    evidence_text:str
+    question_message_id:str|None=None
 
 class OfferResponse(StrictModel):
     status:Literal['unchanged','accepted','declined','countered','acknowledged','unclear']='unchanged'
@@ -141,6 +153,7 @@ class LeadState(TypedDict,total=False):
     summary:str; recent_messages:list[dict]; facts:dict; last_response:str; events:list[dict]
     input:dict; tool_request:dict|None; search_results:list[dict]; turn:int; state_version:int
     model_error:str|None; tool_result:dict|None; model_tool_call_id:str|None; tool_rounds:int
+    storage_error:str|None
     last_search_results:list[dict]; channel_id:str|None; booking_id:str|None; last_action:dict; last_audience:str
     model_tool_call:dict|None
     channel_context:dict; previous_channels:list[dict]; historical_bookings:list[dict]

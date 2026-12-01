@@ -1,7 +1,7 @@
 {
   "mode": "offline-deterministic-test-double",
   "model": "scripted-test-double",
-  "prompt_version": "marketplace-llm-first-v1",
+  "prompt_version": "marketplace-offer-relay-v3",
   "summary_compactions": 3,
   "proposal_seeded_by_harness": false,
   "steps": [

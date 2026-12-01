@@ -1,5 +1,31 @@
 # Evaluation report
 
+## Current verification — 2026-12-01, working branch `implementation`, prompt `marketplace-offer-relay-v3`
+
+The following is the current run. Sections below this one are **historical results from earlier commits and prompt versions**, including the 2026-11-29 `marketplace-llm-first-v1` run; their counts are not current evidence.
+
+| Track | Current result |
+|---|---|
+| Full offline test suite, three consecutive runs | **92 passed**, **92 passed**, **92 passed**; zero failures in each run (5.21s, 4.77s, 5.23s) |
+| Offline historical replay, deterministic test double | **12/12** state fields, **8/8** allowed actions, **0/8** tool-argument violations, **0/8** commitment violations, **0/8** model errors, **0/8** infrastructure errors |
+| Offline synthetic search-to-booking | Passed; `LEAD19`, one channel and one booking, stage `booked` |
+| Offline memory smoke | Passed; **3** compactions, restart, current 28M cap and refusal retained, old raw source retrieved; no harness-seeded proposal |
+| Exported schema parity | State, semantic update and all five tool schemas exactly match current generated models |
+| Focused live offer lifecycle | Passed on a temporary database: direct 30M `AB21` buyer offer relayed; seller acknowledgment then acceptance persisted; one buyer notice for each status; **3** extraction calls, zero model errors. An initial attempt rejected a valid current-message amount source; this was fixed and covered by a new regression before rerun. |
+| Unseeded live synthetic journey | First attempt **failed to book**: search/detail/bridge completed, final stage `viewing_proposed`, 0 bookings, 20 provider calls. Second attempt **passed**: both confirmations and one booking, final stage `booked`, 23 provider calls. Both used the same seven-message scenario and no harness-seeded steps. |
+
+Commands: `.venv/bin/python -m pytest -q` (three consecutive subprocess runs), `.venv/bin/python eval/run.py --mode offline`, `.venv/bin/python eval/happy_path.py`, `.venv/bin/python eval/memory_smoke.py --mode offline`, `.venv/bin/python eval/export_schemas.py`, schema JSON equality check, and `.venv/bin/python eval/live_journey.py`. Machine-readable current artifacts are `results.json`, `happy_path_results.json`, `memory_smoke_offline_results.json`, `live_journey_initial_failure.json` and `live_journey_results.json`. The focused live offer run was observed in a temporary database; it did not send an external message. A live short-answer candidate authorization run and a full live historical/semantic replay were **not** performed for this revision. Offline candidate and seller lifecycle tests use injected structured model outputs and are not live-model evidence.
+
+The SQLite failure was reproduced as `SQLITE_BUSY_SNAPSHOT`: a deferred savepoint first read business rows, a separate checkpoint connection committed a write, then the business transaction tried to write and received `database is locked`. The fix takes the SQLite writer lock with `BEGIN IMMEDIATE` before semantic reads, copies graph state, and rolls back/retries the **whole** affected transaction at most three times for busy/locked errors. Busy timeout alone cannot repair a stale snapshot. Raw input is logged before semantic application; storage failures now have a distinct event/status. Bridge/booking rows retain stable idempotency keys and committed-action reconciliation. The trade-off is serialized local writes, appropriate to this single-machine demo rather than high-throughput service use.
+
+Offer interpretation is now model-proposed structured data with backend source/actor/listing/candidate validation. The old production affirmative vocabulary, amount regex recovery and question-text heuristic are removed. A typed pending candidate preserves the exact proposed amount and question reference across restart/compaction, so a 26M search budget cannot be recovered as a 30M offer. Seller acknowledgment leaves the offer open for a later scoped accept/decline/counter; each applicable response creates a buyer-facing local notice once. Keyword search now uses accent/case-normalized matching over actual listing fields with AND semantics; an unknown keyword returns no results.
+
+The unseeded live journey remains variable: a successful second run does not erase the first no-booking result. This is an action/interpretation limitation of the live model, not evidence that the backend booked without confirmation. The current deterministic suite covers the backend guards, including stale/wrong-listing replies, duplicate responses, failed semantic transactions, restart and compaction.
+
+Tested versions: Python **3.13.5**, LangGraph **1.2.24**, langgraph-checkpoint-sqlite **3.1.3**, Pydantic **2.14.4**, OpenAI SDK **2.54.0**, Streamlit **1.67.0**, pytest **8.4.2**, jsonschema **4.26.0**. Install with `requirements.txt`; model credential stays local.
+
+## Historical runs (earlier commits/prompt versions)
+
 Run date: 2026-11-29. Production model: `deepseek-flash`. Prompt version: `marketplace-llm-first-v1`. Live cases use isolated temporary SQLite databases. Offline cases explicitly inject `deterministic-test-double-v1`; that double is test-only and is never a production fallback.
 
 ## Verification summary

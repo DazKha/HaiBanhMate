@@ -144,7 +144,9 @@
           "enum": [
             "authorized",
             "considering",
-            "relay_existing"
+            "relay_existing",
+            "confirm_relay",
+            "withdrawn"
           ],
           "title": "Status",
           "type": "string"
@@ -192,6 +194,30 @@
           ],
           "default": null,
           "title": "Amount Source Message Id"
+        },
+        "candidate_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Candidate Id"
+        },
+        "question_message_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Question Message Id"
         }
       },
       "required": [

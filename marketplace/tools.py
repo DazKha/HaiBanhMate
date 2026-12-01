@@ -23,8 +23,15 @@ class MarketplaceTools:
             if query.get('year_range') and not(query['year_range'][0]<=x['year']<=query['year_range'][1]): continue
             if query.get('price_range') and not(query['price_range'][0]<=x['price_vnd']<=query['price_range'][1]): continue
             if query.get('location') and not self._location_matches(query['location'],x['location']): continue
+            searchable=' '.join(str(x.get(key) or '') for key in ('listing_id','brand','model','year','location','paperwork'))
+            if self._location_matches('HCM',x['location']): searchable+=' ho chi minh sai gon'
+            if any(self._normalize_keyword(word) not in self._normalize_keyword(searchable)
+                   for word in query.get('keywords',[]) if isinstance(word,str) and word.strip()): continue
             out.append({k:x[k] for k in ('listing_id','brand','model','year','price_vnd','odo_km','location','paperwork','available','seller_id')})
         return out
+    @staticmethod
+    def _normalize_keyword(value):
+        return ''.join(c for c in unicodedata.normalize('NFKD',value.casefold()) if not unicodedata.combining(c)).replace('đ','d').strip()
     @staticmethod
     def _location_matches(requested,listing):
         def canon(v):

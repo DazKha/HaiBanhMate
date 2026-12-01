@@ -179,7 +179,9 @@ context_col = st.container(border=True)
 with context_col:
     st.subheader('Tóm tắt lead')
     st.caption('Thông tin và hành động được ghi nhận trong lượt thử này')
-    if state.get('model_error'):
+    if state.get('storage_error'):
+        st.warning(f"Lượt này chưa lưu được dữ liệu xử lý: {state['storage_error']}", title='Lỗi lưu trữ')
+    elif state.get('model_error'):
         st.warning(f"Lượt này đã lưu nhưng mô hình chưa xử lý được: {state['model_error']}", title='Cần thử lại')
     elif not runtime.model:
         st.warning('Cần cấu hình DEEPSEEK_API_KEY để xử lý tin nhắn mới.', title='Mô hình chưa sẵn sàng')

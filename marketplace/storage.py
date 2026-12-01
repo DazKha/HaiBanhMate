@@ -7,6 +7,7 @@ class Storage:
         self.conn=sqlite3.connect(path,check_same_thread=False,isolation_level=None)
         self.conn.row_factory=sqlite3.Row
         self.conn.execute('PRAGMA foreign_keys=ON'); self.conn.execute('PRAGMA journal_mode=WAL')
+        self.conn.execute('PRAGMA busy_timeout=5000')
         self.conn.executescript('''
         CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,conversation_id TEXT NOT NULL,event_type TEXT NOT NULL,payload TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
         CREATE INDEX IF NOT EXISTS events_conversation ON events(conversation_id,id);
@@ -17,10 +18,10 @@ class Storage:
         CREATE TABLE IF NOT EXISTS bookings(booking_id TEXT PRIMARY KEY,channel_id TEXT NOT NULL,conversation_id TEXT NOT NULL,listing_id TEXT NOT NULL,time TEXT NOT NULL,place TEXT NOT NULL,idem_key TEXT UNIQUE NOT NULL,status TEXT NOT NULL DEFAULT 'confirmed');
         CREATE TABLE IF NOT EXISTS handoffs(id INTEGER PRIMARY KEY,conversation_id TEXT NOT NULL,listing_id TEXT,reason TEXT NOT NULL,evidence TEXT NOT NULL,source_message_id TEXT,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT DEFAULT CURRENT_TIMESTAMP);
         CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY,conversation_id TEXT NOT NULL,turn INTEGER,state_version INTEGER,action TEXT,correction TEXT,outcome TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-        CREATE TABLE IF NOT EXISTS offers(id INTEGER PRIMARY KEY,conversation_id TEXT NOT NULL,listing_id TEXT NOT NULL,amount_vnd INTEGER NOT NULL,source_message_id TEXT NOT NULL,seller_id TEXT NOT NULL,idem_key TEXT UNIQUE NOT NULL,status TEXT NOT NULL DEFAULT 'awaiting_seller',seller_response_message_id TEXT,seller_response_text TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE IF NOT EXISTS offers(id INTEGER PRIMARY KEY,conversation_id TEXT NOT NULL,listing_id TEXT NOT NULL,amount_vnd INTEGER NOT NULL,source_message_id TEXT NOT NULL,seller_id TEXT NOT NULL,idem_key TEXT UNIQUE NOT NULL,status TEXT NOT NULL DEFAULT 'awaiting_seller',seller_response_message_id TEXT,seller_response_text TEXT,counter_amount_vnd INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
         ''')
         offer_columns={row['name'] for row in self.conn.execute('PRAGMA table_info(offers)').fetchall()}
-        for name,definition in (('status',"TEXT NOT NULL DEFAULT 'awaiting_seller'"),('seller_response_message_id','TEXT'),('seller_response_text','TEXT')):
+        for name,definition in (('status',"TEXT NOT NULL DEFAULT 'awaiting_seller'"),('seller_response_message_id','TEXT'),('seller_response_text','TEXT'),('counter_amount_vnd','INTEGER')):
             if name not in offer_columns:
                 self.conn.execute(f'ALTER TABLE offers ADD COLUMN {name} {definition}')
         self._migrate_consent_scope()
@@ -64,11 +65,13 @@ class Storage:
     def latest_offer(self,conversation_id):
         row=self.conn.execute('SELECT * FROM offers WHERE conversation_id=? ORDER BY id DESC LIMIT 1',(conversation_id,)).fetchone()
         return dict(row) if row else None
-    def record_offer_response(self,offer_id,status,message_id,evidence_text):
+    def record_offer_response(self,offer_id,status,message_id,evidence_text,counter_amount_vnd=None):
         if status not in {'seller_accepted','seller_declined','seller_countered','seller_acknowledged'}:
             raise ValueError('Unsupported offer response')
-        cur=self.conn.execute("UPDATE offers SET status=?,seller_response_message_id=?,seller_response_text=? WHERE id=? AND status='awaiting_seller'",
-                              (status,message_id,evidence_text,offer_id))
+        if status=='seller_countered' and (not isinstance(counter_amount_vnd,int) or counter_amount_vnd<=0):
+            raise ValueError('Counteroffer amount is required')
+        cur=self.conn.execute("UPDATE offers SET status=?,seller_response_message_id=?,seller_response_text=?,counter_amount_vnd=? WHERE id=? AND (status='awaiting_seller' OR (status='seller_acknowledged' AND ?!='seller_acknowledged'))",
+                              (status,message_id,evidence_text,counter_amount_vnd,offer_id,status))
         row=self.conn.execute('SELECT * FROM offers WHERE id=?',(offer_id,)).fetchone()
         return {'updated':cur.rowcount==1,'offer':dict(row) if row else None}
     def event(self,conversation_id,event_type,payload):

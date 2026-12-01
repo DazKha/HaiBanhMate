@@ -21,6 +21,14 @@ def test_search_respects_hard_budget_and_source_listing(tmp_path):
     assert 'AB21' not in {row['listing_id'] for row in result}
 
 
+def test_search_keywords_are_accent_insensitive_and_combine_with_filters(tmp_path):
+    _, tools = setup(tmp_path)
+    assert {x['listing_id'] for x in tools.search_listings({'keywords': ['Honda', 'Lead']})} == {'LEAD19'}
+    assert {x['listing_id'] for x in tools.search_listings({'keywords': ['ho chi minh'], 'price_range': [0, 22_000_000]})} >= {'LEAD19'}
+    assert tools.search_listings({'keywords': ['this-keyword-does-not-exist']}) == []
+    assert tools.search_listings({'keywords': ['Lead'], 'brand': ['Yamaha']}) == []
+
+
 def test_bridge_requires_both_channel_consents_and_is_idempotent(tmp_path):
     store, tools = setup(tmp_path)
     tools.record_consent('c1','buyer',True,'b1','AB21','buyer-c1','seller-c1')

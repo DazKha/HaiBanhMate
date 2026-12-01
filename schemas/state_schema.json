@@ -184,6 +184,17 @@
       "title": "Tool Rounds",
       "type": "integer"
     },
+    "storage_error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Storage Error"
+    },
     "last_search_results": {
       "items": {
         "additionalProperties": true,

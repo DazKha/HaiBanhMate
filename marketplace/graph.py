@@ -1,12 +1,12 @@
 """Four-node LangGraph runtime shared by Streamlit and evaluation."""
-import json, os, re, sqlite3
+import hashlib, json, os, sqlite3, threading, time
 from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.sqlite import SqliteSaver
-from .schemas import LeadState, MessageInput, SemanticUpdate, TOOL_MODELS
+from .schemas import LeadState, MessageInput, PendingOfferCandidate, SemanticUpdate, TOOL_MODELS
 from .storage import Storage
 from .tools import MarketplaceTools
 from .deepseek import DeepSeekAgent, load_env_file
@@ -14,6 +14,7 @@ from .deepseek import DeepSeekAgent, load_env_file
 class Runtime:
  def __init__(self,storage=None,model=None,clock=None):
   load_env_file(); self.storage=storage or Storage(os.getenv('MARKETPLACE_DB','marketplace.sqlite3'))
+  self._runtime_lock=threading.RLock()
   self.tools=MarketplaceTools(self.storage,clock=clock); self.clock=clock or (lambda:datetime.now().astimezone())
   self.model=model
   if model is None and os.getenv('DEEPSEEK_API_KEY') and os.getenv('MARKETPLACE_OFFLINE')!='1': self.model=DeepSeekAgent()
@@ -24,6 +25,8 @@ class Runtime:
   g.add_conditional_edges('agent',lambda s:'execute_tools' if s.get('tool_request') and s.get('tool_rounds',0)<3 else 'finalize',{'execute_tools':'execute_tools','finalize':'finalize'})
   g.add_conditional_edges('execute_tools',lambda s:'finalize' if (s.get('tool_result') or {}).get('status')=='pending' else 'agent',{'agent':'agent','finalize':'finalize'})
   g.add_edge('finalize',END)
+  # Keep checkpoint commits on their own connection. Semantic transactions
+  # acquire the business writer lock before reading, avoiding stale snapshots.
   self.checkpoint_conn=self.storage.conn if self.storage.path==':memory:' else sqlite3.connect(self.storage.path,check_same_thread=False)
   self.checkpoint_conn.execute('PRAGMA busy_timeout=5000')
   self.checkpointer=SqliteSaver(self.checkpoint_conn); self.checkpointer.setup(); self.graph=g.compile(checkpointer=self.checkpointer)
@@ -127,24 +130,6 @@ class Runtime:
  @staticmethod
  def _clarify(state,question):
   if question not in state.setdefault('open_questions',[]): state['open_questions'].append(question)
- @staticmethod
- def _affirmative_short_reply(text):
-  normalized=(text or '').casefold().strip().strip(' .,!。！？?')
-  return normalized in {'yes','yeah','yep','đúng','đúng rồi','đúng vậy','ừ','ừ đúng','ok','okay','được','đồng ý','chuyển đi','gửi đi'}
- @staticmethod
- def _recover_pending_offer_candidate(state):
-  if state.get('pending_offer_candidate'): return state['pending_offer_candidate']
-  messages=[m for m in state.get('recent_messages',[]) if m.get('message_id')!=((state.get('input') or {}).get('message_id'))]
-  assistant=next((m for m in reversed(messages) if m.get('sender')=='agent' and m.get('audience')=='buyer'),None)
-  if not assistant or '?' not in (assistant.get('text') or '') or 'chuyển lời' not in (assistant.get('text') or '').casefold(): return None
-  assistant_index=messages.index(assistant)
-  buyer=next((m for m in reversed(messages[:assistant_index]) if m.get('sender')=='buyer'),None)
-  active=state.get('active_listing') or {}
-  if not buyer or not active.get('listing_id'): return None
-  matches=re.findall(r'(?<!\w)(\d+(?:[.,]\d+)?)\s*(?:triệu|tr)\b',(buyer.get('text') or '').casefold())
-  if len(matches)!=1: return None
-  amount=round(float(matches[0].replace(',','.'))*1_000_000)
-  return {'listing_id':active['listing_id'],'amount_vnd':amount,'source_message_id':buyer['message_id'],'evidence_text':buyer.get('text','')}
  def _resolve_semantic_listing(self,state,reference):
   if reference.listing_id:
    by_id=next((item for item in self.tools.listings if item['listing_id']==reference.listing_id),None)
@@ -190,17 +175,19 @@ class Runtime:
   bridge=self.tools.bridge(channel_id); context=self._active_context(state)
   return bool(bridge and context and state.get('channel_id')==channel_id and all(bridge[k]==context[k] for k in context))
  def _apply_semantic_update(self,state,update,m):
-  candidate=deepcopy(state)
   conn=self.storage.conn
-  conn.execute('SAVEPOINT semantic_update')
-  try:
-   self._apply_semantic_update_mutating(candidate,update,m)
-   conn.execute('RELEASE semantic_update')
-   return candidate
-  except Exception:
-   conn.execute('ROLLBACK TO semantic_update')
-   conn.execute('RELEASE semantic_update')
-   raise
+  for attempt in range(3):
+   candidate=deepcopy(state)
+   try:
+    conn.execute('BEGIN IMMEDIATE')
+    self._apply_semantic_update_mutating(candidate,update,m)
+    conn.execute('COMMIT')
+    return candidate
+   except Exception as exc:
+    if conn.in_transaction: conn.execute('ROLLBACK')
+    busy=isinstance(exc,sqlite3.OperationalError) and getattr(exc,'sqlite_errorcode',None) in {sqlite3.SQLITE_BUSY,sqlite3.SQLITE_LOCKED,sqlite3.SQLITE_BUSY_SNAPSHOT}
+    if not busy or attempt==2: raise
+    time.sleep(0.03*(attempt+1))
  def _apply_semantic_update_mutating(self,state,update,m):
   role=m['sender']; cid=m['conversation_id']; mid=m['message_id']; update=SemanticUpdate.model_validate(update)
   # A changed proposal creates a new version; agreement expressed in the same
@@ -257,12 +244,13 @@ class Runtime:
    elif price.kind=='listing_price': state['facts']['mentioned_listing_price']=value
    elif price.kind=='budget_target' and role=='buyer': state['constraints']['buyer_budget_target_vnd']=price.amount_vnd; state['facts']['buyer_budget_target']=value
    elif price.kind=='hard_cap' and role=='buyer': state['constraints']['buyer_budget_vnd']=price.amount_vnd; state['facts']['buyer_budget_cap']=value
-   if role=='buyer' and price.kind=='unknown' and listing_id and (state.get('active_listing') or {}).get('listing_id')==listing_id:
-    state['offer_candidate_this_turn']={'listing_id':listing_id,'amount_vnd':price.amount_vnd,'source_message_id':mid,'evidence_text':price.evidence_text}
   offer=update.offer_instruction
   if offer and role=='buyer':
    source=self._evidence_source(state,offer.source_message_id,offer.evidence_text)
    if source and source.get('message_id')==mid and source.get('sender')=='buyer':
+    active_candidate=state.get('pending_offer_candidate')
+    if offer.status=='withdrawn' or (active_candidate and offer.amount_vnd and offer.amount_vnd!=active_candidate['amount_vnd']):
+     state['pending_offer_candidate']=None
     previous=self.storage.latest_offer(cid) if offer.status=='relay_existing' else None
     if previous:
      active=state.get('active_listing') or {}
@@ -273,20 +261,32 @@ class Runtime:
       state['offer_result']={'status':'already_relayed',**previous}
      else:
       self._clarify(state,'Mình chưa chuyển lời ở lượt này vì đề nghị trước thuộc một tin khác. Bạn xác nhận tin xe muốn nói tới nhé?')
-    elif offer.status in {'authorized','relay_existing'}:
-     amount_source=source
-     if offer.amount_source_message_id and offer.amount_source_message_id!=mid:
-      prior=self.storage.message_by_id(cid,offer.amount_source_message_id)
-      if prior and prior.get('sender')=='buyer': amount_source=prior
-     amounts=[round(float(number.replace(',','.'))*1_000_000) for number in re.findall(r'(?<!\w)(\d+(?:[.,]\d+)?)\s*(?:triệu|tr)\b',(amount_source.get('text') or '').casefold())]
+    elif offer.status in {'authorized','relay_existing','confirm_relay'}:
      listing=resolved or next((item for item in self.tools.listings if item['listing_id']==(state.get('active_listing') or {}).get('listing_id')),None)
-     if listing is None and offer.amount_source_message_id and amount_source is not source:
-      fixture=self.metadata.get('participants',{}).get(state.get('demo_context_source'),{})
-      if fixture.get('listing_id')==offer.listing_id:
-       listing=next((item for item in self.tools.listings if item['listing_id']==offer.listing_id),None)
-     if listing and listing['listing_id']==offer.listing_id and listing.get('available') and offer.amount_vnd in amounts:
+     direct_amount=any(price.kind=='unknown' and price.amount_vnd==offer.amount_vnd
+                       and price.source_message_id==mid and price.listing_id==offer.listing_id
+                       and self._evidence_source(state,price.source_message_id,price.evidence_text)
+                       for price in update.price_mentions)
+     candidate=state.get('pending_offer_candidate')
+     last_buyer_assistant=next((item for item in reversed(state.get('recent_messages',[])[:-1])
+       if item.get('sender')=='agent' and item.get('audience')=='buyer'),None)
+     contextual=bool(candidate and offer.candidate_id==candidate['candidate_id']
+                     and offer.question_message_id==candidate['question_message_id']
+                     and offer.amount_source_message_id==candidate['source_message_id']
+                     and offer.amount_vnd==candidate['amount_vnd']
+                     and offer.listing_id==candidate['listing_id']
+                     and last_buyer_assistant and last_buyer_assistant.get('message_id')==candidate['question_message_id']
+                     and listing and listing['seller_id']==candidate['seller_id'])
+     supported=direct_amount and offer.amount_source_message_id in {None,mid} or contextual
+     if listing and listing['listing_id']==offer.listing_id and listing.get('available') and supported:
       self._set_listing(state,listing,offer.source_message_id)
-      state['offer_to_relay']={'listing_id':listing['listing_id'],'seller_id':listing['seller_id'],'amount_vnd':offer.amount_vnd,'source_message_id':mid}
+      if offer.status=='confirm_relay':
+       identity=hashlib.sha256(f"{cid}:{mid}:{listing['listing_id']}:{offer.amount_vnd}:{state.get('state_version',0)+1}".encode()).hexdigest()[:16]
+       state['offer_candidate_this_turn']=PendingOfferCandidate(candidate_id=identity,version=state.get('state_version',0)+1,
+        listing_id=listing['listing_id'],seller_id=listing['seller_id'],amount_vnd=offer.amount_vnd,
+        source_message_id=mid,evidence_text=offer.evidence_text).model_dump(mode='json')
+      else:
+       state['offer_to_relay']={'listing_id':listing['listing_id'],'seller_id':listing['seller_id'],'amount_vnd':offer.amount_vnd,'source_message_id':mid}
      else: self._clarify(state,'Mình chưa xác định chắc chiếc xe hoặc mức giá bạn muốn đề nghị. Bạn cho mình biết rõ xe và giá nhé?')
   reply=update.offer_response
   if role=='seller' and reply.status!='unchanged':
@@ -294,15 +294,23 @@ class Runtime:
    pending=self.storage.latest_offer(cid)
    active=state.get('active_listing') or {}
    valid=bool(source and source.get('message_id')==mid and source.get('sender')=='seller'
-              and pending and pending.get('status')=='awaiting_seller'
+              and pending and pending.get('status') in {'awaiting_seller','seller_acknowledged'}
               and active.get('listing_id')==pending.get('listing_id')
               and active.get('seller_id')==pending.get('seller_id')
               and (reply.listing_id is None or reply.listing_id==pending.get('listing_id'))
-              and (reply.amount_vnd is None or reply.amount_vnd==pending.get('amount_vnd')))
+              and (reply.status=='countered' or reply.amount_vnd is None or reply.amount_vnd==pending.get('amount_vnd')))
+   if valid and reply.status=='countered':
+    valid=bool(isinstance(reply.amount_vnd,int) and reply.amount_vnd>0
+               and reply.amount_vnd!=pending['amount_vnd']
+               and any(price.kind=='seller_ask' and price.amount_vnd==reply.amount_vnd
+                       and price.source_message_id==mid and price.listing_id==pending['listing_id']
+                       and self._evidence_source(state,price.source_message_id,price.evidence_text)
+                       for price in update.price_mentions))
    if valid and reply.status in {'accepted','declined','countered','acknowledged'}:
     status={'accepted':'seller_accepted','declined':'seller_declined','countered':'seller_countered','acknowledged':'seller_acknowledged'}[reply.status]
-    saved=self.storage.record_offer_response(pending['id'],status,mid,reply.evidence_text)
-    if saved['offer']:
+    saved=self.storage.record_offer_response(pending['id'],status,mid,reply.evidence_text,
+                                             reply.amount_vnd if status=='seller_countered' else None)
+    if saved['updated']:
      state['offer_response_result']={'status':status,'offer':saved['offer'],'source_message_id':mid}
      self.storage.event(cid,'STATE_UPDATE',{'action':'offer_response','offer_id':pending['id'],'status':status,'source_message_id':mid,'listing_id':pending['listing_id'],'amount_vnd':pending['amount_vnd']})
   context=self._active_context(state)
@@ -411,6 +419,7 @@ class Runtime:
   buyer_id=participants.get('buyer')
   changed=previous_id is not None and (previous_id!=item['listing_id'] or previous.get('seller_id')!=item['seller_id'])
   if changed:
+   state['pending_offer_candidate']=None
    old_channel=state.get('channel_id')
    if old_channel:self._detach_channel(state,'Active listing context changed')
    else:
@@ -441,7 +450,7 @@ class Runtime:
   m=state['input']; cid=m['conversation_id']; mid=m['message_id']
   for key,default in (('constraints',{}),('facts',{}),('risks',[]),('open_questions',[]),('channel_consents',{}),('channel_preferences',{})):
    state.setdefault(key,default)
-  state['tool_request']=None; state['tool_result']=None; state['tool_rounds']=0; state['model_error']=None
+  state['tool_request']=None; state['tool_result']=None; state['tool_rounds']=0; state['model_error']=None; state['storage_error']=None
   state['next_best_action']=None; state['last_action']=None; state['stale_channel_message']=False
   state['proposal_updated_this_turn']=False; state['channel_consent_response']=None; state['confirmation_response']=None
   state['offer_result']=None; state['offer_to_relay']=None; state['offer_response_result']=None; state['offer_candidate_this_turn']=None
@@ -451,8 +460,6 @@ class Runtime:
   if duplicate:
    state['semantic_status']='duplicate'; state['model_status']='ready'; return state
   state.setdefault('recent_messages',[]).append(m)
-  recovered=self._recover_pending_offer_candidate(state)
-  if recovered: state['pending_offer_candidate']=recovered
   self.storage.event(cid,'AGENT_ACTION' if m['sender']=='agent' else 'USER_MESSAGE',m)
   if m['sender'] not in {'buyer','seller'}:
    state['semantic_status']='ignored'; state['model_status']='ready'
@@ -461,14 +468,6 @@ class Runtime:
   else:
    try:
     update=SemanticUpdate.model_validate(self.model.extract(self._extraction_context(state,m)))
-    pending=state.get('pending_offer_candidate')
-    if (m['sender']=='buyer' and pending and
-        (state.get('active_listing') or {}).get('listing_id')==pending.get('listing_id') and
-        self._affirmative_short_reply(m.get('text',''))):
-     from .schemas import OfferInstruction
-     update.offer_instruction=OfferInstruction(status='authorized',amount_vnd=pending['amount_vnd'],listing_id=pending['listing_id'],
-                                                source_message_id=m['message_id'],evidence_text=m['text'],
-                                                amount_source_message_id=pending['source_message_id'])
     state=self._apply_semantic_update(state,update,m)
     if state.get('offer_to_relay'):
      try:
@@ -491,9 +490,28 @@ class Runtime:
      else:
       state['offer_result']={'status':'failed',**state['offer_to_relay']}
       self.storage.event(cid,'AGENT_ACTION',{'action':'relay_offer_failed','message_id':mid,'listing_id':state['offer_to_relay']['listing_id']})
+    if state.get('offer_response_result'):
+     reply=state['offer_response_result']; counter=reply['offer']; status=reply['status']
+     if status=='seller_countered':
+      message=f"Người bán xe {counter['listing_id']} chưa đồng ý mức {counter['amount_vnd']/1_000_000:g} triệu ₫ và đề nghị {counter['counter_amount_vnd']/1_000_000:g} triệu ₫. Đây là mức người bán đưa ra; bạn chưa xác nhận mua ở giá này."
+     elif status=='seller_accepted':
+      message=f"Người bán xe {counter['listing_id']} đồng ý mức bạn đề nghị {counter['amount_vnd']/1_000_000:g} triệu ₫. Việc mua bán và lịch xem xe chưa được xác nhận."
+     elif status=='seller_declined':
+      message=f"Người bán xe {counter['listing_id']} không đồng ý mức bạn đề nghị {counter['amount_vnd']/1_000_000:g} triệu ₫."
+     else:
+      message=f"Người bán xe {counter['listing_id']} đã nhận đề nghị {counter['amount_vnd']/1_000_000:g} triệu ₫, chưa quyết định đồng ý hay từ chối."
+     outbound={'conversation_id':cid,'message_id':f"offer-response-{counter['id']}-{status}",'sender':'agent',
+               'text':message,'timestamp':m['timestamp'],'audience':'buyer','channel_id':None,'source_message_id':mid}
+     if not any(item.get('message_id')==outbound['message_id'] for item in state.setdefault('offer_messages',[])):
+      state['offer_messages'].append(outbound)
+      self.storage.event(cid,'AGENT_ACTION',outbound)
     state['model_status']='ready'; state['model_error']=None
     metrics=getattr(self.model,'metrics',None)
     if metrics is not None: state['model_usage']=dict(metrics)
+   except sqlite3.Error as exc:
+    state['semantic_update']=None; state['semantic_status']='storage_failed'; state['semantic_error']='Local semantic transaction failed and was rolled back'
+    state['model_status']='storage_failed'; state['model_error']=None; state['storage_error']=f'{type(exc).__name__}: local database write failed'
+    self.storage.event(cid,'STORAGE_ERROR',{'stage':'update_state','kind':type(exc).__name__,'message_id':mid})
    except Exception as exc:
     state['semantic_update']=None; state['semantic_status']='failed'; state['semantic_error']='Structured semantic update failed and was rolled back'
     state['model_status']='failed'; state['model_error']=f'{type(exc).__name__}: semantic extraction failed'
@@ -506,6 +524,16 @@ class Runtime:
    state['last_audience']='shared_channel'
   return state
  def agent(self,state):
+  if state.get('storage_error'):
+   state['tool_request']=None
+   state['last_response']='Mình chưa lưu dữ liệu xử lý của lượt này. Tin nhắn gốc đã được giữ lại; vui lòng thử lại.'
+   state['next_best_action']={'type':'storage_failed','reason':'Local database transaction failed','evidence':[state['input']['message_id']]}
+   return state
+  if state.get('offer_candidate_this_turn'):
+   candidate=state['offer_candidate_this_turn']; state['tool_request']=None
+   state['last_response']=f"Bạn có muốn mình chuyển đề nghị {candidate['amount_vnd']/1_000_000:g} triệu cho người bán xe {candidate['listing_id']} không?"
+   state['next_best_action']={'type':'confirm_offer_relay','reason':'Chờ người mua cho phép chuyển đề nghị giá cụ thể','evidence':[candidate['source_message_id']]}
+   return state
   if state.get('offer_response_result'):
    saved=state['offer_response_result']; offer=saved['offer']; state['tool_request']=None
    if saved['status']=='seller_accepted':
@@ -515,8 +543,8 @@ class Runtime:
     state['last_response']=f"Mình ghi nhận người bán chưa đồng ý mức {offer['amount_vnd']/1_000_000:g} triệu cho xe {offer['listing_id']}. Bạn muốn hỏi mức phù hợp với họ hay xem lựa chọn khác?"
     action='seller_declined_offer'; reason='Người bán từ chối đề nghị giá đang chờ'
    elif saved['status']=='seller_countered':
-    state['last_response']=f"Mình ghi nhận người bán phản hồi mức giá khác cho xe {offer['listing_id']}."
-    action='seller_counteroffer'; reason='Người bán đưa đề nghị giá khác'
+    state['last_response']=f"Mình đã chuyển mức {offer['counter_amount_vnd']/1_000_000:g} triệu bạn đề nghị cho người mua xe {offer['listing_id']}. Giờ chờ người mua phản hồi; họ chưa đồng ý giá này."
+    action='seller_counteroffer'; reason='Người bán đưa mức giá khác và đã chuyển cho người mua'
    else:
     state['last_response']='Mình ghi nhận người bán đã nhận đề nghị. Mức giá vẫn đang chờ xác nhận rõ ràng.'
     action='seller_acknowledged_offer'; reason='Người bán xác nhận đã nhận đề nghị'
@@ -683,18 +711,15 @@ class Runtime:
    response=f"Mình đã ghi nhận sự đồng ý của bạn. Kênh chat sẽ chờ {names} đồng ý trước khi được mở."
    state['last_response']=response
   candidate=state.pop('offer_candidate_this_turn',None)
-  if candidate:
-   lowered=response.casefold()
-   if '?' in response and 'chuyển lời' in lowered:
-    state['pending_offer_candidate']=candidate
-   else:
-    state['pending_offer_candidate']=None
   if state.get('offer_result') and state['offer_result'].get('status') in {'relayed','already_relayed'}:
    state['pending_offer_candidate']=None
   state['turn']=state.get('turn',0)+1; state['state_version']=state.get('state_version',0)+1
   audience='shared_channel' if state.get('channel_id') else m['sender']
   state['last_audience']=audience
   assistant={'conversation_id':cid,'message_id':f"agent-{state['turn']}",'sender':'agent','text':response,'timestamp':m['timestamp'],'audience':audience,'channel_id':state.get('channel_id'),'turn':state['turn']}
+  if candidate:
+   candidate['question_message_id']=assistant['message_id']
+   state['pending_offer_candidate']=PendingOfferCandidate.model_validate(candidate).model_dump(mode='json')
   state.setdefault('recent_messages',[]).append(assistant)
   tool_type=tr.get('tool','respond'); result=tr.get('result')
   result_status=result.get('status') if isinstance(result,dict) else tr.get('status')
@@ -736,11 +761,12 @@ class Runtime:
   req=result.get('tool_request')
   return {'type':req['name'] if req else (result.get('last_action') or {}).get('type','clarify'),'args':req.get('args',{}) if req else {},'reason':(result.get('last_action') or {}).get('reason',''),'evidence':(result.get('last_action') or {}).get('evidence',[]),'reply':result.get('last_response',''),'model_error':result.get('model_error')}
  def invoke(self,message):
-  m=MessageInput.model_validate(message).model_dump(mode='json'); cid=m['conversation_id']
-  if not self.graph.get_state(self.config(cid)).values:
-   initial=self._initial(cid); initial['input']=m; payload=initial
-  else: payload={'input':m}
-  return self.graph.invoke(payload,config=self.config(cid))
+  with self._runtime_lock:
+   m=MessageInput.model_validate(message).model_dump(mode='json'); cid=m['conversation_id']
+   if not self.graph.get_state(self.config(cid)).values:
+    initial=self._initial(cid); initial['input']=m; payload=initial
+   else: payload={'input':m}
+   return self.graph.invoke(payload,config=self.config(cid))
  def record_feedback(self,cid,correction,outcome):
   state=self.get_state(cid) or {}; turn=state.get('turn',0); version=state.get('state_version',0); action=state.get('last_action')
   feedback_id=self.storage.save_feedback(cid,turn,version,action,correction,outcome)
