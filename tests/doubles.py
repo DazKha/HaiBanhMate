@@ -125,10 +125,10 @@ class DeterministicConversationDouble:
             if hour_match and any(w in low for w in ("đổi", "chuyển", "nhưng đổi")):
                 current_time = proposal["time"]
                 hour, minute = int(hour_match.group(1)), int(hour_match.group(2) or 0)
-                proposal_change = {"time": current_time[:11] + f"{hour:02d}:{minute:02d}:00" + current_time[19:], "place": None,
+                proposal_change = {"operation":"change","time": current_time[:11] + f"{hour:02d}:{minute:02d}:00" + current_time[19:], "place": None,
                                   "status": "conditional", "source_message_id": mid, "evidence_text": text}
             if place_match:
-                proposal_change = {"time": None, "place": place_match.group(1).strip(), "status": "conditional", "source_message_id": mid, "evidence_text": text}
+                proposal_change = {"operation":"change","time": None, "place": place_match.group(1).strip(), "status": "conditional", "source_message_id": mid, "evidence_text": text}
             data["proposal_change"] = proposal_change
             if proposal_change:
                 confirm_status = "unchanged"

@@ -954,7 +954,7 @@ if __name__ == "__main__":
     )
     parser.add_argument("--output-dir")
     parser.add_argument(
-        "--cohort", choices=("baseline", "post_fix", "post_fix_runtime_v1")
+        "--cohort", choices=("baseline", "post_fix", "post_fix_runtime_v1", "post_fix_grounded_receipts_v6", "post_fix_grounded_receipts_v7")
     )
     parser.add_argument(
         "--provider-call-limit",

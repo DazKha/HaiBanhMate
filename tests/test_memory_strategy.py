@@ -120,8 +120,10 @@ def test_summary_failure_keeps_recent_history_and_retries_next_turn(tmp_path, mo
 
     assert state['summary_status'] == 'failed'
     assert state['summary'] == ''
+    assert state['summary_error'].startswith('RuntimeError:')
     assert len(state['recent_messages']) > 4
     assert any(row['event_type'] == 'MODEL_ERROR' and row['payload'].get('stage') == 'summary'
+               and row['payload'].get('kind') == 'RuntimeError'
                for row in runtime.storage.events(cid))
 
     state = _send(runtime, cid, 'retry-turn', 'buyer', 'Mình vẫn đang xem xe.')

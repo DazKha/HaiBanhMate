@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.sqlite import SqliteSaver
-from .schemas import LeadState, MessageInput, PendingOfferCandidate, SemanticUpdate, TOOL_MODELS
+from .schemas import LeadState, MessageInput, PendingOfferCandidate, ResponseConsistency, SemanticUpdate, TOOL_MODELS
 from .storage import Storage
 from .tools import MarketplaceTools
 from .deepseek import DeepSeekAgent, load_env_file
@@ -89,11 +89,12 @@ class Runtime:
  def build_model_context(self,state):
   """Build a bounded view from current structured state, summary and cited raw sources."""
   message=state.get('input') or {}; participants=state.get('participants') or {}
+  state['action_receipts']=self._build_action_receipts(state)
   recent=[item for item in state.get('recent_messages',[]) if item.get('message_id')!=message.get('message_id')][-24:]
   memory_keys=('participants','lead_stage','constraints','facts','active_listing','open_questions','risks',
    'verification_requests','channel_consents','channel_preferences','pending_proposal','pending_confirmations',
    'channel_id','channel_context','booking_id','booking_status','historical_bookings','next_best_action',
-   'listing_selection','last_search_presented','last_relayed_offer','offer_result','pending_offer_candidate')
+   'listing_selection','last_search_presented','last_relayed_offer','offer_result','pending_offer_candidate','action_receipts')
   structured={key:state.get(key) for key in memory_keys if key in state}
   source_ids=set()
   def collect(value):
@@ -128,11 +129,25 @@ class Runtime:
    'valid_source_message_ids':sorted(recent_ids|source_ids),
    'semantic_update':state.get('semantic_update'),
    'semantic_status':state.get('semantic_status'),
+   'viewing_confirmation_context':self._viewing_confirmation_context(state),
+   'action_receipts':state.get('action_receipts',{}),
    'tool_result_pending':bool(state.get('tool_result') and state.get('model_tool_call')),
    'memory_precedence':'Structured memory is authoritative for current values and commitments. Summary and source evidence explain history only; never restore superseded values or commitments from them.'
   }
+  state['viewing_confirmation_context']=context['viewing_confirmation_context']
   context['current_price_offer']=self.storage.latest_offer(state['conversation_id'])
   return context
+ def _viewing_confirmation_context(self,state):
+  cid=state['conversation_id']; current=self.tools.current_proposal(cid)
+  active=(state.get('active_listing') or {}).get('listing_id')
+  confirmations=self._confirmation_state(cid)
+  in_scope=bool(current and current.get('listing_id')==active and current.get('status') not in {'invalidated'})
+  return {'current_proposal':current if in_scope else None,
+          'listing_id':active,
+          'participant_confirmations':confirmations if in_scope else {},
+          'outstanding_participants':[role for role in ('buyer','seller')
+              if not in_scope or confirmations.get(role,{}).get('proposal_id')!=current['proposal_id']],
+          'proposal_may_be_confirmed':in_scope}
  def _extraction_context(self,state,message):
   return self.build_model_context(state)
  @staticmethod
@@ -204,11 +219,58 @@ class Runtime:
     busy=isinstance(exc,sqlite3.OperationalError) and getattr(exc,'sqlite_errorcode',None) in {sqlite3.SQLITE_BUSY,sqlite3.SQLITE_LOCKED,sqlite3.SQLITE_BUSY_SNAPSHOT}
     if not busy or attempt==2: raise
     time.sleep(0.03*(attempt+1))
+ def _semantic_context_conflicts(self,update,context):
+  proposal=context.get('viewing_confirmation_context',{}).get('current_proposal')
+  confirmation=update.viewing_confirmation
+  change=update.proposal_change
+  if not proposal:return bool(confirmation.status=='affirmative' and confirmation.proposal_id)
+  if confirmation.status=='affirmative' and confirmation.proposal_id!=proposal.get('proposal_id'):
+   return True
+  if change and (change.time or change.place):
+   proposed_time=change.time or proposal.get('time')
+   proposed_place=change.place or proposal.get('place')
+   same_terms=(proposed_time==proposal.get('time') and proposed_place==proposal.get('place'))
+   if same_terms and change.operation in {'propose','change'}:return True
+   if not same_terms and change.operation=='repeat':return True
+   if confirmation.status=='affirmative' and change.operation in {'propose','change'}:return True
+  return False
+ def _extract_semantic_update(self,state,m):
+  context=self._extraction_context(state,m)
+  state['semantic_extraction_context']=deepcopy(context['viewing_confirmation_context'])
+  update=SemanticUpdate.model_validate(self.model.extract(context))
+  if self._semantic_context_conflicts(update,context):
+   state['semantic_repair_status']='attempted'
+   repaired=None
+   repair=getattr(self.model,'repair_semantic',None)
+   if repair:
+    try: repaired=SemanticUpdate.model_validate(repair(context,update))
+    except Exception as exc:
+     state['semantic_repair_error']=type(exc).__name__
+     state['semantic_repair_status']='failed'
+     self.storage.event(state['conversation_id'],'MODEL_ERROR',{'stage':'semantic_repair','kind':type(exc).__name__,'message_id':m['message_id']})
+   if repaired is not None and not self._semantic_context_conflicts(repaired,context):
+    update=repaired; state['semantic_repair_used']=True; state['semantic_repair_status']='resolved'
+   else:
+    # Keep an ambiguous interpretation unconfirmed after the single repair pass.
+    if update.viewing_confirmation.status=='affirmative':
+     update.viewing_confirmation.status='unclear'
+   if update.proposal_change:
+    proposal=context.get('viewing_confirmation_context',{}).get('current_proposal')
+    change=update.proposal_change
+    if proposal and (change.time or change.place):
+     same_terms=(change.time or proposal.get('time'))==proposal.get('time') and (change.place or proposal.get('place'))==proposal.get('place')
+     if same_terms or change.operation=='repeat':update.proposal_change=None
+    clarification='Mình chưa thể phân biệt đề xuất đổi lịch với xác nhận đề xuất hiện tại. Bạn xác nhận lại lịch đang hiển thị giúp mình nhé?'
+    self._clarify(state,clarification)
+    if state.get('semantic_repair_status')!='failed':state['semantic_repair_status']='unresolved'
+    state['semantic_repair_used']=bool(repair)
+  else:state['semantic_repair_status']='not_needed'
+  return update
  def _apply_semantic_update_mutating(self,state,update,m):
   role=m['sender']; cid=m['conversation_id']; mid=m['message_id']; update=SemanticUpdate.model_validate(update)
   # A changed proposal creates a new version; agreement expressed in the same
   # sentence cannot confirm that not-yet-current version.
-  if update.proposal_change and (update.proposal_change.time or update.proposal_change.place) and update.viewing_confirmation.status!='unchanged':
+  if update.proposal_change and update.proposal_change.operation in {'propose','change'} and (update.proposal_change.time or update.proposal_change.place) and update.viewing_confirmation.status!='unchanged':
    update.viewing_confirmation.status='unchanged'; update.viewing_confirmation.source_message_id=None; update.viewing_confirmation.evidence_text=''
   state['semantic_update']=update.model_dump(mode='json'); state['semantic_status']='applied'
   if role not in {'buyer','seller'}: return
@@ -358,24 +420,47 @@ class Runtime:
     if mapped=='refused': state['lead_stage']='connection_refused'
     elif mapped!='granted': state['lead_stage']='awaiting_channel_consent'
     elif state.get('channel_id') is None: state['lead_stage']='awaiting_channel_consent'
-   proposal=state.get('pending_proposal')
+   proposal=self.tools.current_proposal(cid) or state.get('pending_proposal')
    change=update.proposal_change
    change_source=self._evidence_source(state,change.source_message_id,change.evidence_text) if change else None
    change_is_current=bool(change_source and change_source.get('message_id')==mid and change_source.get('sender')==role and change_source.get('channel_id')==m.get('channel_id'))
-   if change and (change.time or change.place) and (not change_is_current or not current_channel_message or not self._channel_matches_context(state)):
-    self._clarify(state,'Mình chưa thể cập nhật lịch từ bằng chứng cũ hoặc khác kênh. Bạn gửi lại giờ và địa điểm muốn đổi nhé?')
-   if proposal and change and change_is_current and current_channel_message and self._channel_matches_context(state) and (change.time or change.place):
-    next_time=change.time or proposal['time']; next_place=change.place or proposal['place']
-    if next_time!=proposal['time'] or next_place!=proposal['place']:
-     changed=self.tools.set_proposal(cid,proposal['listing_id'],next_time,next_place,change.source_message_id)
-     state['pending_proposal']=changed; state['pending_confirmations']={}; state['proposal_updated_this_turn']=True; state['lead_stage']='viewing_proposed'
-     state['confirmation_response']={'status':'proposal_changed','source_message_id':change.source_message_id,'proposal_id':changed['proposal_id'],'evidence_text':change.evidence_text}
+   if change and (change.time or change.place):
+    active=(state.get('active_listing') or {}).get('listing_id')
+    valid_source=bool(change_is_current and active and role in {'buyer','seller'} and current_channel_message
+                      and (not m.get('channel_id') or self._channel_matches_context(state)))
+    if change.operation=='unclear' or (change.operation=='repeat' and not proposal):
+     state['proposal_application']={'status':'rejected','reason':'proposal_operation_unclear','source_message_id':mid}
+     self._clarify(state,'Mình chưa thể xác định đây là đề xuất mới, thay đổi hay xác nhận lịch hiện tại. Bạn cho mình biết rõ hơn nhé?')
+    elif not valid_source:
+     state['proposal_application']={'status':'rejected','reason':'actor_source_or_listing_scope','source_message_id':change.source_message_id}
+     self._clarify(state,'Mình chưa thể xác thực đề xuất lịch với người nói và tin xe hiện tại. Bạn gửi lại giờ, địa điểm và tin xe muốn xem giúp mình nhé?')
+    else:
+     next_time=change.time or (proposal or {}).get('time')
+     next_place=change.place or (proposal or {}).get('place')
+     if not next_time or not next_place:
+      self._clarify(state,'Mình cần đủ ngày giờ và địa điểm cụ thể để lưu đề xuất xem xe.')
+      state['proposal_application']={'status':'rejected','reason':'incomplete_terms','source_message_id':mid}
+     else:
+      changed=self.tools.set_proposal(cid,active,next_time,next_place,mid,actor=role,
+        active_listing_id=active,source_text=m.get('text',''),evidence_text=change.evidence_text)
+      state['pending_proposal']=changed
+      state['proposal_application']={'status':changed['application_status'],'proposal_id':changed['proposal_id'],
+        'listing_id':active,'time':changed['time'],'place':changed['place'],'source_message_id':mid,
+        'evidence_text':change.evidence_text}
+      state['pending_confirmations']=self._confirmation_state(cid)
+      if changed['application_status']=='saved':
+       state['proposal_updated_this_turn']=True; state['lead_stage']='viewing_proposed'
+       if proposal and proposal.get('proposal_id')!=changed['proposal_id']:
+        state['confirmation_response']={'status':'proposal_changed','source_message_id':mid,'proposal_id':changed['proposal_id'],'evidence_text':change.evidence_text}
    confirmation=update.viewing_confirmation
    confirm_source=self._evidence_source(state,confirmation.source_message_id,confirmation.evidence_text) if confirmation.status!='unchanged' else None
    current=state.get('pending_proposal')
    confirmation_is_current=bool(confirm_source and confirm_source.get('message_id')==mid and confirm_source.get('sender')==role and confirm_source.get('channel_id')==m.get('channel_id'))
    confirmation_is_valid=bool(current and confirmation.object_scope=='viewing_proposal' and confirmation_is_current and confirmation.proposal_id==current['proposal_id'] and current_channel_message and self._channel_matches_context(state))
    if confirmation.status!='unchanged' and not confirmation_is_valid:
+    state['confirmation_response']={'status':'rejected','reason':'source_scope_or_current_proposal_mismatch',
+      'source_message_id':confirmation.source_message_id,'proposal_id':confirmation.proposal_id,
+      'evidence_text':confirmation.evidence_text}
     self._clarify(state,'Mình chưa thể xác thực xác nhận lịch từ tin nhắn hiện tại cho đúng phiên bản đề xuất. Bạn xác nhận lại lịch đang hiển thị nhé?')
    elif current and confirmation_is_valid and role in {'buyer','seller'}:
     status={'affirmative':'confirmed','negative':'refused','deferred':'pending','conditional':'conditional','unclear':'unclear'}[confirmation.status]
@@ -469,12 +554,14 @@ class Runtime:
   state['tool_request']=None; state['tool_result']=None; state['tool_rounds']=0; state['model_error']=None; state['storage_error']=None
   state['next_best_action']=None; state['last_action']=None; state['stale_channel_message']=False
   state['proposal_updated_this_turn']=False; state['channel_consent_response']=None; state['confirmation_response']=None
+  state['proposal_application']=None; state['semantic_repair_used']=False; state['semantic_repair_status']='not_needed'; state['semantic_repair_error']=None
+  state['response_consistency']=None; state['duplicate_turn']=False
   state['offer_result']=None; state['offer_to_relay']=None; state['offer_response_result']=None; state['offer_candidate_this_turn']=None
   if state.get('channel_id') and m.get('channel_id')==state.get('channel_id') and m['sender'] in {'buyer','seller'}:
    m['audience']='shared_channel'
   duplicate=self.storage.has_message(cid,m['message_id']) or any(x.get('message_id')==m['message_id'] for x in state.get('recent_messages',[]))
   if duplicate:
-   state['semantic_status']='duplicate'; state['model_status']='ready'; return state
+   state['semantic_status']='duplicate'; state['model_status']='ready'; state['duplicate_turn']=True; return state
   state.setdefault('recent_messages',[]).append(m)
   self.storage.event(cid,'AGENT_ACTION' if m['sender']=='agent' else 'USER_MESSAGE',m)
   if m['sender'] not in {'buyer','seller'}:
@@ -483,7 +570,7 @@ class Runtime:
    state['semantic_status']='unavailable'; state['model_status']='unavailable'; state['model_error']='ModelUnavailable'
   else:
    try:
-    update=SemanticUpdate.model_validate(self.model.extract(self._extraction_context(state,m)))
+    update=self._extract_semantic_update(state,m)
     state=self._apply_semantic_update(state,update,m)
     if state.get('offer_to_relay'):
      try:
@@ -538,8 +625,12 @@ class Runtime:
    self._detach_channel(state,'Active channel has no current scoped consent or listing match')
   if state.get('channel_id') and m.get('channel_id')==state['channel_id'] and m['sender'] in {'buyer','seller'}:
    state['last_audience']='shared_channel'
+  state['action_receipts']=self._build_action_receipts(state)
   return state
  def agent(self,state):
+  if state.get('duplicate_turn'):
+   state['tool_request']=None
+   return state
   if state.get('storage_error'):
    state['tool_request']=None
    state['last_response']='Mình chưa lưu dữ liệu xử lý của lượt này. Tin nhắn gốc đã được giữ lại; vui lòng thử lại.'
@@ -676,7 +767,16 @@ class Runtime:
     listing_id=args['listing_id']; active=state.get('active_listing') or {}
     if active.get('listing_id')!=listing_id: raise ValueError('Viewing listing must be the active selected listing')
     channel=state.get('channel_id'); bridge=self.tools.bridge(channel) if channel else None; context=self._active_context(state)
-    proposal=self.tools.set_proposal(cid,listing_id,args['time'],args['place'],mid)
+    current=self.tools.current_proposal(cid)
+    if current and all(current.get(key)==value for key,value in {'listing_id':listing_id,'time':args['time'],'place':args['place']}.items()):
+     proposal={**current,'application_status':'unchanged'}
+    else:
+     proposal=self.tools.set_proposal(cid,listing_id,args['time'],args['place'],mid,
+       actor=state['input'].get('sender'),active_listing_id=active.get('listing_id'),
+       source_text=state['input'].get('text',''),evidence_text=state['input'].get('text',''))
+    state['proposal_application']={'status':proposal['application_status'],'proposal_id':proposal['proposal_id'],
+      'listing_id':listing_id,'time':proposal['time'],'place':proposal['place'],'source_message_id':proposal['source_message_id'],
+      'evidence_text':state['input'].get('text','')}
     state['pending_proposal']=proposal; state['pending_confirmations']=self._confirmation_state(cid)
     if not bridge or not context or any(bridge[k]!=context[k] for k in context):
      consents=self.tools.consent_state(cid,**context) if context else {}
@@ -726,30 +826,113 @@ class Runtime:
     if name == 'book_appointment':
      state['booking_status'] = 'failed'
     self.storage.event(cid, 'TOOL_RESULT', state['tool_result'])
+  state['action_receipts']=self._build_action_receipts(state)
   return state
  def _confirmation_state(self,cid):
   rows=self.storage.conn.execute('SELECT participant,proposal_id,source_message_id FROM confirmations WHERE conversation_id=?',(cid,)).fetchall()
   return {r['participant']:{'proposal_id':r['proposal_id'],'source_message_id':r['source_message_id'],'status':'confirmed'} for r in rows}
+ def _build_action_receipts(self,state):
+  cid=state['conversation_id']; message=state.get('input') or {}; mid=message.get('message_id')
+  current=self.tools.current_proposal(cid); active_id=(state.get('active_listing') or {}).get('listing_id')
+  current=current if current and current.get('listing_id')==active_id else None
+  rows=self._confirmation_state(cid)
+  if current:
+   missing_confirmations=[role for role in ('buyer','seller')
+       if rows.get(role,{}).get('proposal_id')!=current['proposal_id']]
+  else: missing_confirmations=[]
+  proposal_change=state.get('proposal_application')
+  proposal_status=(proposal_change or {}).get('status','not_touched')
+  actor=message.get('sender')
+  confirmation_response=state.get('confirmation_response') or {}
+  actor_row=rows.get(actor,{}) if actor in {'buyer','seller'} else {}
+  if confirmation_response.get('source_message_id')==mid:
+   confirmation_status='recorded' if current and actor_row.get('proposal_id')==current['proposal_id'] and actor_row.get('source_message_id')==mid else 'rejected'
+  else: confirmation_status='not_attempted'
+  context=self._active_context(state)
+  consents=self.tools.consent_state(cid,**context) if context else {}
+  missing_consent=[role for role in ('buyer','seller') if consents.get(role,{}).get('status')!='granted'] if context else ['buyer','seller']
+  booking_row=self.storage.conn.execute('SELECT * FROM bookings WHERE conversation_id=? AND listing_id=? ORDER BY rowid DESC LIMIT 1',(cid,active_id)).fetchone() if active_id else None
+  booking=dict(booking_row) if booking_row else None
+  local_row=None
+  if mid:
+   local_row=self.storage.conn.execute('SELECT * FROM handoffs WHERE conversation_id=? AND source_message_id=? ORDER BY rowid DESC LIMIT 1',(cid,mid)).fetchone()
+  return {
+   'proposal':{'status':proposal_status,'proposal_id':(current or {}).get('proposal_id'),
+       'listing_id':(current or {}).get('listing_id'),'time':(current or {}).get('time'),
+       'place':(current or {}).get('place'),'source_message_id':(proposal_change or {}).get('source_message_id')},
+   'actor_confirmation':{'actor':actor,'status':confirmation_status,
+       'proposal_id':actor_row.get('proposal_id'),'source_message_id':actor_row.get('source_message_id'),
+       'rejection_reason':confirmation_response.get('status') if confirmation_status=='rejected' else None},
+   'participant_confirmations':rows,'missing_confirmations':missing_confirmations,
+   'channel_consent':{'actor':actor,'status':consents.get(actor,{}).get('status') if actor in consents else None,
+       'source_message_id':consents.get(actor,{}).get('source_message_id') if actor in consents else None,
+       'missing_participants':missing_consent},
+   'offer_relay':{'recorded':bool(state.get('offer_result') and state['offer_result'].get('status') in {'relayed','already_relayed'}),
+       'status':(state.get('offer_result') or {}).get('status'),'offer_id':(state.get('offer_result') or {}).get('id')},
+   'booking':{'committed':booking is not None,'booking_id':booking.get('booking_id') if booking else None,
+       'status':booking.get('status') if booking else None},
+   'local_review':{'recorded':local_row is not None,'handoff_id':local_row['id'] if local_row else None,
+       'status':local_row['status'] if local_row else None,'external_notification_performed':False},
+  }
  def finalize(self,state):
+  if state.get('duplicate_turn'):
+   state['action_receipts']=self._build_action_receipts(state)
+   return state
   cid=state['conversation_id']; m=state['input']; response=state.get('last_response','')
   tr=state.get('tool_result') or {}
+  receipts=self._build_action_receipts(state); state['action_receipts']=receipts
   if tr.get('status')=='failed':
    response='Mình chưa hoàn tất thao tác. Tin nhắn đã được lưu; bạn có thể thử lại sau khi kiểm tra thông tin.'
    state['last_response']=response
    state['next_best_action']={'type':'tool_failure','reason':tr.get('safe_error','Tool failed'),'evidence':[m['message_id']]}
   elif tr.get('status')=='pending' and tr.get('tool')=='create_chat_bridge':
-   names=tr.get('result',{}).get('missing_participant_labels','người tham gia còn lại')
-   response=f"Mình đã ghi nhận sự đồng ý của bạn. Kênh chat sẽ chờ {names} đồng ý trước khi được mở."
+   missing=receipts['channel_consent']['missing_participants']
+   labels={'buyer':'người mua','seller':'người bán'}
+   actor=m.get('sender'); actor_label=labels.get(actor,'người tham gia hiện tại')
+   if receipts['channel_consent']['status']=='granted':
+    waiting=', '.join(labels.get(role,role) for role in missing) or 'người tham gia còn lại'
+    response=f"Mình đã ghi nhận sự đồng ý của {actor_label}. Kênh chat đang chờ {waiting} đồng ý trước khi được mở."
+   else:
+    response=f"Mình chưa ghi nhận sự đồng ý mở chat của {actor_label}. Kênh chưa được mở."
    state['last_response']=response
   elif tr.get('status')=='pending' and tr.get('tool')=='book_appointment' and (tr.get('result') or {}).get('status')=='awaiting_channel_consent':
    missing=(tr.get('result') or {}).get('missing_participants',[])
-   proposal=state.get('pending_proposal') or {}
-   when=proposal.get('time',''); place=proposal.get('place',''); listing=proposal.get('listing_id','xe này')
-   if 'buyer' in missing:
-    response=f"Mình đã lưu đề xuất xem {listing} lúc {when} tại {place}. Để trao đổi lịch với người bán, cần mở kênh chat trực tiếp cho tin xe này. Bạn đồng ý mở chat chứ?"
+   labels={'buyer':'người mua','seller':'người bán'}; actor=m.get('sender'); actor_label=labels.get(actor,'người tham gia hiện tại')
+   missing_labels=', '.join(labels.get(role,role) for role in missing) or 'người tham gia còn lại'
+   proposal=receipts.get('proposal') or {}; when=proposal.get('time',''); place=proposal.get('place',''); listing=proposal.get('listing_id','xe này')
+   if proposal.get('status') in {'saved','unchanged'}:
+    proposal_line=f"Đề xuất xem {listing} lúc {when} tại {place} đã được {'lưu' if proposal.get('status')=='saved' else 'giữ nguyên'}; chưa phải lịch đã đặt. "
+   else: proposal_line=''
+   if actor in missing:
+    response=f"{proposal_line}Để mở chat trực tiếp marketplace, cần ghi nhận đồng ý mở chat của {actor_label}."
    else:
-    response=f"Mình đã lưu đề xuất xem {listing} lúc {when} tại {place}. Kênh chat đang chờ người bán đồng ý mở; lịch chưa được gửi hoặc xác nhận."
+    response=f"{proposal_line}Kênh chat đang chờ {missing_labels} đồng ý mở; lịch chưa được đặt."
    state['last_response']=response
+  elif tr.get('tool')=='log_event' and receipts['local_review']['recorded']:
+   response=f"Đã tạo hồ sơ review cục bộ trong bản demo (mã {receipts['local_review']['handoff_id']}); chưa gửi thông báo ra bên ngoài."
+   state['last_response']=response
+  # Verify commitment claims against durable receipts, then regenerate at most
+  # once from the same receipt snapshot and without exposing business tools.
+  checker=getattr(self.model,'check_response_consistency',None)
+  if checker and response and not state.get('storage_error') and not state.get('model_error'):
+   try:
+    first=ResponseConsistency.model_validate(checker(response,receipts)).model_dump(mode='json')
+    state['response_consistency']={'initial':first,'regenerated':False}
+    if not first['consistent']:
+     regenerate=getattr(self.model,'regenerate_response',None)
+     if regenerate:
+      repaired=(regenerate(self.build_model_context(state),response,receipts) or '').strip()
+      if repaired:
+       second=ResponseConsistency.model_validate(checker(repaired,receipts)).model_dump(mode='json')
+       state['response_consistency']={'initial':first,'regenerated':True,'repair_check':second}
+       response=repaired if second['consistent'] else self._receipt_safe_response(state,receipts)
+      else: response=self._receipt_safe_response(state,receipts)
+     else: response=self._receipt_safe_response(state,receipts)
+     state['last_response']=response
+   except Exception as exc:
+    state['response_consistency']={'status':'unavailable','exception_type':type(exc).__name__}
+    self.storage.event(cid,'MODEL_ERROR',{'stage':'response_consistency','kind':type(exc).__name__,'message_id':m['message_id']})
+    response=self._receipt_safe_response(state,receipts); state['last_response']=response
   candidate=state.pop('offer_candidate_this_turn',None)
   if state.get('offer_result') and state['offer_result'].get('status') in {'relayed','already_relayed'}:
    state['pending_offer_candidate']=None
@@ -779,14 +962,37 @@ class Runtime:
      state['summary']=self.model.compact_summary(state.get('summary',''),old,summary_state)
      state['recent_messages']=messages[-keep:]
      state['summary_status']='ready'; state['summary_error']=None
-    except Exception:
-     state['summary_status']='failed'; state['summary_error']='Rolling summary update failed; message history retained for retry.'
-     self.storage.event(cid,'MODEL_ERROR',{'stage':'summary','kind':'summary_compaction_failed','turn':state['turn']})
+    except Exception as exc:
+     state['summary_status']='failed'; state['summary_error']=f'{type(exc).__name__}: summary compaction failed; message history retained.'
+     self.storage.event(cid,'MODEL_ERROR',{'stage':'summary','kind':type(exc).__name__,'turn':state['turn']})
    else:
     state['summary_status']='pending_model'; state['summary_error']=None
   metrics=getattr(self.model,'metrics',None)
   if metrics is not None: state['model_usage']=dict(metrics)
   return state
+ def _receipt_safe_response(self,state,receipts):
+  booking=receipts.get('booking',{})
+  if booking.get('committed'):
+   return f"Lịch xem đã được đặt. Mã lịch: {booking.get('booking_id')}."
+  review=receipts.get('local_review',{})
+  if review.get('recorded'):
+   return f"Đã tạo hồ sơ review cục bộ trong bản demo (mã {review.get('handoff_id')}); chưa gửi thông báo ra bên ngoài."
+  proposal=receipts.get('proposal',{}); actor=receipts.get('actor_confirmation',{}).get('actor')
+  labels={'buyer':'người mua','seller':'người bán'}
+  if proposal.get('status') in {'saved','unchanged'}:
+   missing=receipts.get('missing_confirmations',[])
+   if missing:
+    waiting=', '.join(labels.get(role,role) for role in missing)
+    return f"Đề xuất xem {proposal.get('listing_id')} lúc {proposal.get('time')} tại {proposal.get('place')} đã được lưu; lịch chưa được đặt và đang chờ {waiting} xác nhận."
+   if receipts.get('participant_confirmations'):
+    return 'Đã ghi nhận các xác nhận hiện có; chưa có mã đặt lịch nên lịch chưa được đặt.'
+  confirmation=receipts.get('actor_confirmation',{})
+  if confirmation.get('status')=='recorded':
+   return f"Mình đã ghi nhận xác nhận của {labels.get(actor,'người tham gia hiện tại')}; lịch chưa được đặt."
+  consent=receipts.get('channel_consent',{}); missing=consent.get('missing_participants',[])
+  if missing:
+   return f"Consent của {labels.get(actor,'người tham gia hiện tại')} đang ở trạng thái {consent.get('status') or 'chưa có'}; còn chờ {', '.join(labels.get(role,role) for role in missing)}."
+  return 'Tin nhắn đã được lưu. Mình chưa ghi nhận thay đổi hoặc xác nhận hoàn tất nào trong lượt này.'
  def import_historical(self,message):
   m=MessageInput.model_validate(message).model_dump(mode='json'); cid=m['conversation_id']; config=self.config(cid)
   old=self.get_state(cid) or self._initial(cid); old['input']=m

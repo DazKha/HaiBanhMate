@@ -96,6 +96,7 @@ class ScopedSignal(StrictModel):
     evidence_text:str=''
 
 class ProposalChange(StrictModel):
+    operation:Literal['propose','change','repeat','unclear']
     time:str|None=None
     place:str|None=None
     status:Literal['unchanged','affirmative','negative','conditional','unclear']='conditional'
@@ -146,6 +147,10 @@ class SemanticUpdate(StrictModel):
 class RollingSummary(StrictModel):
     summary:str
 
+class ResponseConsistency(StrictModel):
+    consistent:bool
+    unsupported_claims:list[str]=Field(default_factory=list)
+
 class LeadState(TypedDict,total=False):
     conversation_id:str; participants:dict; lead_stage:str; constraints:dict; active_listing:dict|None
     open_questions:list[str]; risks:list[dict]; channel_consents:dict; channel_preferences:dict
@@ -161,6 +166,11 @@ class LeadState(TypedDict,total=False):
     proposal_updated_this_turn:bool; stale_channel_message:bool; booking_listing_id:str|None
     booking_status:str
     semantic_update:dict; semantic_status:str; semantic_error:str|None
+    action_receipts:dict; proposal_application:dict|None; response_consistency:dict|None
+    duplicate_turn:bool
+    semantic_repair_used:bool; semantic_repair_status:str; semantic_repair_error:str|None
+    viewing_confirmation_context:dict
+    semantic_extraction_context:dict
     model_status:str; model_usage:dict; last_search_presented:list[dict]
     demo_context_source:str
     next_best_action:dict|None

@@ -133,7 +133,27 @@ def test_followup_uses_paired_provider_tool_call_and_result_messages():
     assert client.kwargs['parallel_tool_calls'] is False
 
 
-def test_semantic_prompt_covers_explicit_matching_viewing_confirmation():
+def test_semantic_prompt_uses_scoped_proposal_context_without_exact_case_examples():
     from marketplace.deepseek import SEMANTIC_SYSTEM
-    assert 'Mình xác nhận xem LEAD19 ngày 5/12/2026 lúc 10:00 tại Quán cà phê A.' in SEMANTIC_SYSTEM
-    assert 'current proposal' in SEMANTIC_SYSTEM
+    from marketplace.schemas import ProposalChange
+    assert 'viewing_confirmation_context.current_proposal' in SEMANTIC_SYSTEM
+    assert 'Matching terms alone never prove agreement' in SEMANTIC_SYSTEM
+    assert 'Mình xác nhận xem LEAD19 ngày 5/12/2026 lúc 10:00 tại Quán cà phê A.' not in SEMANTIC_SYSTEM
+    assert ProposalChange.model_json_schema()['properties']['operation']['enum'] == ['propose', 'change', 'repeat', 'unclear']
+
+
+def test_response_consistency_check_is_structured_and_repair_has_no_tools():
+    import json
+
+    consistency = Obj(choices=[Obj(message=Obj(content=json.dumps({
+        'consistent': False, 'unsupported_claims': ['booking id missing'],
+    }), tool_calls=None))])
+    repaired = Obj(choices=[Obj(message=Obj(content='Lịch chưa được đặt.'), tool_calls=None)])
+    client = FakeClient([consistency, repaired])
+    agent = DeepSeekAgent('unit-model', 'not-a-real-secret', client=client)
+    result = agent.check_response_consistency('Lịch đã được đặt.', {'booking': {'committed': False}})
+    assert result == {'consistent': False, 'unsupported_claims': ['booking id missing']}
+    text = agent.regenerate_response({'current_message': {'text': 'hello'}}, 'Lịch đã được đặt.', {'booking': {'committed': False}})
+    assert text == 'Lịch chưa được đặt.'
+    assert 'tools' not in client.kwargs
+    assert agent.metrics['calls'] == 2

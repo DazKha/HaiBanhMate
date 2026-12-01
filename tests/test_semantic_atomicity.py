@@ -77,7 +77,7 @@ class MixedValidAndInvalidUpdateDouble(DeterministicConversationDouble):
                 'source_message_id': message['message_id'], 'evidence_text': message['text'],
             }
             update['proposal_change'] = {
-                'time': 'not-a-time', 'place': None, 'status': 'conditional',
+                'operation': 'change', 'time': 'not-a-time', 'place': None, 'status': 'conditional',
                 'source_message_id': message['message_id'], 'evidence_text': message['text'],
             }
         return update

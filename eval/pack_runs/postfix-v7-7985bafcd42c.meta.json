@@ -1,0 +1,40 @@
+{
+  "pack_version": "haibanhmate-product-eval-v1",
+  "adapter_version": 5,
+  "attempt_id": "postfix-v7-7985bafcd42c",
+  "mode": "live",
+  "cohort": "post_fix_grounded_receipts_v7",
+  "started_at": "2026-12-01T11:12:36.077873+07:00",
+  "git_commit": "0980b2bad2cd783c408c66720a1fed118c402686",
+  "git_worktree_dirty": true,
+  "prompt_version": "marketplace-grounded-receipts-v7",
+  "model": "deepseek-flash",
+  "runtime_sha256": "4db58a497e233383c383097f3c975a3d1ae3ca737e554a29ec439ca370fb7675",
+  "prompt_source_sha256": "84becfd88a6c69409bef00a40718f563c5f18f7fae936fae5fda43737fb13287",
+  "fixture_sha256": "54db2aadbdc58ab2bb4f0b2e9f56a7eb8c5b38eeef1195a26bf312398f55afa3",
+  "clock": "2026-12-01T09:00:00+07:00",
+  "case_ids": [
+    "P0-01",
+    "P0-06"
+  ],
+  "preflight": {
+    "specification_valid": true,
+    "cases": 10,
+    "P0": 8,
+    "P1": 2,
+    "machine_assertions": 121,
+    "fixture_hash_matches": true,
+    "oracle_edge_checks_passed": true,
+    "product_tests_executed": false
+  },
+  "python_version": "3.13.5",
+  "provider_calls_limit": 105,
+  "per_case_timeout_seconds": 180,
+  "status": "completed",
+  "completed_cases": 2,
+  "provider_calls": 71,
+  "provider_call_attempts": 71,
+  "test_double_calls": 0,
+  "record_count": 2,
+  "evidence_jsonl": "eval/pack_runs/postfix-v7-7985bafcd42c.jsonl"
+}

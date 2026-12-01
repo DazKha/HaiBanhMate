@@ -84,19 +84,54 @@ class MarketplaceTools:
         key=hashlib.sha256(f'{channel_id}:{listing_id}:{normalized}:{place.strip().casefold()}'.encode()).hexdigest()
         row=self.storage.conn.execute('SELECT * FROM bookings WHERE idem_key=?',(key,)).fetchone()
         return dict(row) if row else None
-    def set_proposal(self,conversation_id,listing_id,time,place,source_message_id='agent'):
+    def set_proposal(self,conversation_id,listing_id,time,place,source_message_id='agent',*,
+                     actor=None,active_listing_id=None,source_text=None,evidence_text=None):
+        """Persist a viewing proposal through the shared, idempotent service.
+
+        Runtime semantic application and the book_appointment tool both use
+        this method. If a caller supplies conversation evidence, all proposal
+        writes are checked against the trusted actor, current listing and an
+        exact quote from the current source message.
+        """
+        evidence_supplied=any(value is not None for value in (actor,active_listing_id,source_text,evidence_text))
+        if evidence_supplied:
+            if actor not in {'buyer','seller'}: raise ValueError('Proposal actor must be the current buyer or seller')
+            if not listing_id or active_listing_id!=listing_id: raise ValueError('Proposal listing must match the active listing')
+            if not source_message_id or not isinstance(source_text,str) or not isinstance(evidence_text,str) or not evidence_text.strip():
+                raise ValueError('Proposal requires an exact source quote from the current message')
+            if evidence_text.strip().casefold() not in source_text.casefold():
+                raise ValueError('Proposal source quote does not match the current message')
+            if not isinstance(place,str) or len(place.strip())<3:
+                raise ValueError('Proposal place must be specific')
         item=self._listing(listing_id)
         parsed=self._parse_time(time)
         if not isinstance(place,str) or len(place.strip())<3: raise ValueError('A specific viewing place is required')
         normalized=parsed.isoformat()
         proposal_id=hashlib.sha256(f'{listing_id}|{normalized}|{place.strip().casefold()}'.encode()).hexdigest()
-        old=self.storage.conn.execute('SELECT proposal_id,status FROM proposals WHERE conversation_id=?',(conversation_id,)).fetchone()
-        status='pending' if not old or old['proposal_id']!=proposal_id else old['status']
-        self.storage.conn.execute('''INSERT INTO proposals VALUES(?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(conversation_id) DO UPDATE SET proposal_id=excluded.proposal_id,listing_id=excluded.listing_id,time=excluded.time,place=excluded.place,status=excluded.status,source_message_id=excluded.source_message_id,updated_at=CURRENT_TIMESTAMP''',(conversation_id,proposal_id,listing_id,normalized,place.strip(),status,source_message_id))
-        if old and old['proposal_id']!=proposal_id:
-            self.storage.conn.execute('DELETE FROM confirmations WHERE conversation_id=?',(conversation_id,))
-        self.storage.event(conversation_id,'PROPOSAL',{'proposal_id':proposal_id,'listing_id':listing_id,'time':normalized,'place':place.strip(),'status':status,'source_message_id':source_message_id})
-        return self.current_proposal(conversation_id)
+        conn=self.storage.conn; owns_transaction=not conn.in_transaction
+        if owns_transaction: conn.execute('BEGIN IMMEDIATE')
+        try:
+            old=conn.execute('SELECT proposal_id,status,listing_id,place FROM proposals WHERE conversation_id=?',(conversation_id,)).fetchone()
+            prior_place_support=bool(old and old['status']!='invalidated' and old['listing_id']==listing_id
+                                     and old['place'].strip().casefold()==place.strip().casefold())
+            quoted_place_support=bool(evidence_supplied and place.strip().casefold() in evidence_text.casefold())
+            if evidence_supplied and not prior_place_support and not quoted_place_support:
+                raise ValueError('Proposal place is not supported by the current source quote or current proposal')
+            if old and old['proposal_id']==proposal_id and old['status']!='invalidated':
+                current=self.current_proposal(conversation_id)
+                if owns_transaction: conn.commit()
+                return {**current,'application_status':'unchanged'}
+            status='pending'
+            conn.execute('''INSERT INTO proposals VALUES(?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(conversation_id) DO UPDATE SET proposal_id=excluded.proposal_id,listing_id=excluded.listing_id,time=excluded.time,place=excluded.place,status=excluded.status,source_message_id=excluded.source_message_id,updated_at=CURRENT_TIMESTAMP''',(conversation_id,proposal_id,listing_id,normalized,place.strip(),status,source_message_id))
+            if old:
+                conn.execute('DELETE FROM confirmations WHERE conversation_id=?',(conversation_id,))
+            self.storage.event(conversation_id,'PROPOSAL',{'proposal_id':proposal_id,'listing_id':listing_id,'time':normalized,'place':place.strip(),'status':status,'source_message_id':source_message_id})
+            result={**self.current_proposal(conversation_id),'application_status':'saved'}
+            if owns_transaction: conn.commit()
+            return result
+        except Exception:
+            if owns_transaction and conn.in_transaction: conn.rollback()
+            raise
     def _parse_time(self,value):
         try: dt=datetime.fromisoformat(value.replace('Z','+00:00'))
         except Exception as e: raise ValueError('Viewing time must be an ISO timestamp with timezone') from e
